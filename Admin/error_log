@@ -1,0 +1,5 @@
+[25-Nov-2025 09:43:43 UTC] PHP Warning:  Undefined array key "landing_id" in /home/clothd/public_html/Admin/delete_gallery.php on line 16
+[25-Nov-2025 09:44:06 UTC] PHP Warning:  Undefined array key "landing_id" in /home/clothd/public_html/Admin/delete_gallery.php on line 16
+[25-Nov-2025 09:44:14 UTC] PHP Warning:  Undefined array key "landing_id" in /home/clothd/public_html/Admin/delete_gallery.php on line 16
+[25-Nov-2025 09:44:22 UTC] PHP Warning:  Undefined array key "landing_id" in /home/clothd/public_html/Admin/delete_gallery.php on line 16
+[26-Nov-2025 11:15:00 UTC] PHP Warning:  Undefined variable $tracking_code in /home/clothd/public_html/Admin/order_details.php on line 105

@@ -1,0 +1,9 @@
+[24-Nov-2025 07:29:17 UTC] PHP Warning:  Undefined array key "shipping" in /home/clothd/public_html/landing1/index.php on line 78
+[28-Nov-2025 08:42:10 UTC] PHP Warning:  Undefined array key "product_title" in /home/clothd/public_html/landing1/index.php on line 22
+[28-Nov-2025 08:42:10 UTC] PHP Warning:  Undefined array key "product_price" in /home/clothd/public_html/landing1/index.php on line 23
+[28-Nov-2025 08:43:10 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/clothd/public_html/landing1/index.php on line 1121
+[28-Nov-2025 08:43:10 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/clothd/public_html/landing1/index.php on line 1122
+[28-Nov-2025 08:43:10 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/clothd/public_html/landing1/index.php on line 1123
+[29-Nov-2025 07:37:25 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/clothd/public_html/landing1/index.php on line 1121
+[29-Nov-2025 07:37:25 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/clothd/public_html/landing1/index.php on line 1122
+[29-Nov-2025 07:37:25 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/clothd/public_html/landing1/index.php on line 1123
