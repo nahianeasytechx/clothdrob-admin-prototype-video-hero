@@ -314,6 +314,23 @@
               }
             ?>
 
+            <li class="nav-item">
+                  <a class="nav-link" data-bs-toggle="collapse" href="#reviews" aria-expanded="false" aria-controls="reviews">
+                    <span class="menu-title">Reviews</span>
+                    <i class="mdi mdi-account-group menu-icon"></i>
+                  </a>
+                  <div class="collapse" id="reviews">
+                    <ul class="nav flex-column sub-menu">
+                      <li class="nav-item">
+                        <a class="nav-link" href="add-review.php">Add Review</a>
+                      </li>
+                      <li class="nav-item">
+                        <a class="nav-link" href="all-reviews.php">All Reviews</a>
+                      </li>
+                    </ul>
+                  </div>
+                </li>
+
             <?php if (isset($access['settings']) && $access['settings'] == 1): ?>
             <li class="nav-item">
               <a class="nav-link" href="settings.php">

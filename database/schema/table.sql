@@ -297,4 +297,22 @@ CREATE TABLE gallery (
   FOREIGN KEY (product_id) REFERENCES product_info(product_id) ON DELETE CASCADE
 );
 
+CREATE TABLE customer_reviews (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    product_id INT NOT NULL,
+    user_id INT NOT NULL,
+    review_text TEXT DEFAULT NULL,
+    ratings INT DEFAULT NULL CHECK (ratings BETWEEN 1 AND 5),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE bank_information (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    bank_name TEXT DEFAULT NULL,
+    branch_name TEXT DEFAULT NULL,
+    account_no INT NOT NULL,
+    acc_holder_name TEXT DEFAULT NULL,
+    routing_no INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
 -- END
