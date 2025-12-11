@@ -330,6 +330,35 @@
                     </ul>
                   </div>
                 </li>
+            <li class="nav-item">
+                  <a class="nav-link" data-bs-toggle="collapse" href="#bankinfo" aria-expanded="false" aria-controls="reviews">
+                    <span class="menu-title">Bank Information</span>
+                <i class="mdi mdi-bank menu-icon"></i>
+                  </a>
+                  <div class="collapse" id="bankinfo">
+                    <ul class="nav flex-column sub-menu">
+                      <li class="nav-item">
+                        <a class="nav-link" href="add-bank-info.php">Add Bank Information</a>
+                      </li>
+                      <li class="nav-item">
+                        <a class="nav-link" href="view-bank-info.php">View Bank Information</a>
+                      </li>
+                    </ul>
+                  </div>
+                </li>
+            <li class="nav-item">
+                  <a class="nav-link" data-bs-toggle="collapse" href="#salesanalytics" aria-expanded="false" aria-controls="reviews">
+                    <span class="menu-title">Sales Analytics</span>
+                <i class="mdi mdi-bank menu-icon"></i>
+                  </a>
+                  <div class="collapse" id="salesanalytics">
+                    <ul class="nav flex-column sub-menu">
+                      <li class="nav-item">
+                        <a class="nav-link" href="sales-analytics.php">Sales Analytics</a>
+                      </li>
+                    </ul>
+                  </div>
+                </li>
 
             <?php if (isset($access['settings']) && $access['settings'] == 1): ?>
             <li class="nav-item">

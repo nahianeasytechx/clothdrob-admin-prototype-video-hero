@@ -3,8 +3,6 @@ require 'header.php';
 $current_page = basename($_SERVER['PHP_SELF']);
 $page_title = 'All Customer Reviews';
 
-
-
 // Pagination variables
 $limit = 20; // Number of records per page
 $page = isset($_GET['page']) ? intval($_GET['page']) : 1;
@@ -117,9 +115,7 @@ if (isset($_GET['delete_id'])) {
 
     if ($delete_stmt->execute()) {
         $_SESSION['success_message'] = "Review deleted successfully!";
-  
-    echo "<script>window.location.href='all-reviews.php';</script>";
-
+        echo "<script>window.location.href='all-reviews.php';</script>";
         exit();
     } else {
         $_SESSION['error_message'] = "Error deleting review.";
@@ -138,512 +134,718 @@ if (isset($_SESSION['error_message'])) {
     unset($_SESSION['error_message']);
 }
 ?>
+
 <style>
-    .table-responsive {
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
+    .colors-container {
+        max-width: 100%;
+        margin: 0 auto;
+        padding: 2rem;
+        background: #ffffff;
     }
 
-    .table {
-        min-width: 1200px;
-        margin-bottom: 0;
+    .colors-header {
+        margin-bottom: 2rem;
+        padding-bottom: 1rem;
+        border-bottom: 2px solid #000;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
     }
 
-    .table th {
-        background-color: #343a40;
-        color: white;
-        border: none;
-        padding: 15px 10px;
+    .colors-header h1 {
+        font-size: 1.75rem;
         font-weight: 600;
+        color: #000;
+        margin: 0;
+        letter-spacing: -0.5px;
+    }
+
+    .btn-add {
+        padding: 0.75rem 1.5rem;
+        font-size: 0.9rem;
+        font-weight: 600;
+        background: #000;
+        color: #fff;
+        border: none;
         text-transform: uppercase;
-        font-size: 13px;
+        letter-spacing: 0.5px;
+        text-decoration: none;
+        transition: all 0.2s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .btn-add:hover {
+        background: #333;
+        color: #fff;
+    }
+
+    .list-section {
+        background: #fff;
+        border: 1px solid #e0e0e0;
+    }
+
+    .list-header {
+        background: #f8f8f8;
+        padding: 1.5rem;
+        border-bottom: 1px solid #e0e0e0;
+    }
+
+    .list-header h2 {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: #000;
+        margin: 0;
+        text-transform: uppercase;
         letter-spacing: 0.5px;
     }
 
-    .table td {
-        padding: 15px 10px;
-        vertical-align: middle;
-        border-bottom: 1px solid #dee2e6;
+    .search-filters {
+        background: #f8f8f8;
+        padding: 1.5rem;
+        border-bottom: 1px solid #e0e0e0;
     }
 
-    .table-striped tbody tr:nth-of-type(odd) {
-        background-color: rgba(0, 0, 0, 0.02);
+    .filter-row {
+        display: grid;
+        grid-template-columns: 2fr 1.5fr 1fr 1fr 1fr auto;
+        gap: 1rem;
+        align-items: end;
     }
 
-    .table-hover tbody tr:hover {
-        background-color: rgba(0, 123, 255, 0.08);
-        transform: translateY(-1px);
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    .filter-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .filter-group label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #000;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .filter-input,
+    .filter-select {
+        padding: 0.65rem;
+        border: 1px solid #ccc;
+        font-size: 0.9rem;
+        background: #fff;
+    }
+
+    .filter-input:focus,
+    .filter-select:focus {
+        outline: none;
+        border-color: #000;
+    }
+
+    .btn-search,
+    .btn-reset {
+        padding: 0.65rem 1.25rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
         transition: all 0.2s ease;
+        border: none;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        white-space: nowrap;
     }
 
-    .btn-action {
-        padding: 8px 12px;
-        font-size: 14px;
-        border-radius: 4px;
-        min-width: 70px;
+    .btn-search {
+        background: #000;
+        color: #fff;
+    }
+
+    .btn-search:hover {
+        background: #333;
+    }
+
+    .btn-reset {
+        background: #fff;
+        color: #000;
+        border: 2px solid #000;
+        text-decoration: none;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        transition: all 0.2s ease;
     }
 
-    .btn-action:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    .btn-reset:hover {
+        background: #000;
+        color: #fff;
     }
 
-    .btn-action i {
-        font-size: 14px;
-    }
-
-    .review-text {
-        line-height: 1.5;
-        font-size: 14px;
-        max-height: 120px;
-        overflow-y: auto;
-        padding-right: 10px;
-    }
-
-    .review-text::-webkit-scrollbar {
-        width: 5px;
-    }
-
-    .review-text::-webkit-scrollbar-track {
-        background: #f1f1f1;
-        border-radius: 3px;
-    }
-
-    .review-text::-webkit-scrollbar-thumb {
-        background: #888;
-        border-radius: 3px;
-    }
-
-    .review-text::-webkit-scrollbar-thumb:hover {
-        background: #555;
-    }
-
-    .customer-info,
-    .product-info,
-    .date-info {
-        line-height: 1.4;
-    }
-
-    .star-rating-small {
-        display: inline-flex;
-        gap: 2px;
-    }
-
-    .badge {
+    .alert {
+        padding: 0.75rem 1rem;
+        margin: 1.5rem;
+        border: 2px solid;
+        font-size: 0.9rem;
         font-weight: 500;
-        padding: 4px 8px;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .alert-success {
+        background: #fff;
+        color: #000;
+        border-color: #000;
+    }
+
+    .alert-danger {
+        background: #fff;
+        color: #f44336;
+        border-color: #f44336;
+    }
+
+    .table-info {
+        padding: 1rem 1.5rem;
+        background: #f8f8f8;
+        border-bottom: 1px solid #e0e0e0;
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #000;
+    }
+
+    .table-container {
+        overflow-x: auto;
+        max-height: 600px;
+        overflow-y: auto;
+    }
+
+    .reviews-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+        min-width: 1200px;
+    }
+
+    .reviews-table thead {
+        background: #000;
+        color: #fff;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+
+    .reviews-table thead th {
+        padding: 1rem 0.75rem;
+        text-align: left;
+        font-weight: 600;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border-right: 1px solid #333;
+    }
+
+    .reviews-table thead th:last-child {
+        border-right: none;
+    }
+
+    .reviews-table tbody tr {
+        border-bottom: 1px solid #e0e0e0;
+        transition: background 0.2s ease;
+    }
+
+    .reviews-table tbody tr:hover {
+        background: #f8f8f8;
+    }
+
+    .reviews-table tbody td {
+        padding: 1rem 0.75rem;
+        vertical-align: middle;
+        color: #333;
+    }
+
+    .customer-info strong {
+        font-weight: 600;
+        color: #000;
+        display: block;
+        margin-bottom: 0.25rem;
+    }
+
+    .customer-info small {
+        color: #666;
+        font-size: 0.85rem;
+    }
+
+    .product-cell {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .product-img {
+        width: 60px;
+        height: 60px;
+        object-fit: cover;
+        border: 2px solid #000;
     }
 
     .no-image {
+        width: 60px;
+        height: 60px;
+        background: #f8f8f8;
+        border: 2px solid #ccc;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 20px;
+        color: #999;
+        font-size: 1.5rem;
+    }
+
+    .product-info strong {
+        font-weight: 600;
+        color: #000;
+        display: block;
+        margin-bottom: 0.25rem;
+    }
+
+    .product-info small {
+        color: #666;
+        font-size: 0.85rem;
+    }
+
+    .review-text {
+        line-height: 1.6;
+        color: #333;
+        max-height: 100px;
+        overflow-y: auto;
+    }
+
+    .rating-display {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .stars {
+        display: flex;
+        gap: 0.25rem;
+        font-size: 1rem;
+    }
+
+    .star-filled {
+        color: #ffc107;
+    }
+
+    .star-empty {
+        color: #ddd;
+    }
+
+    .rating-badge {
+        background: #000;
+        color: #fff;
+        padding: 0.25rem 0.6rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    .date-info {
+        text-align: center;
+    }
+
+    .date-info strong {
+        display: block;
+        font-weight: 600;
+        color: #000;
+        margin-bottom: 0.25rem;
+    }
+
+    .date-info small {
+        color: #666;
+        font-size: 0.85rem;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 0.5rem;
+        justify-content: center;
+    }
+
+    .btn-edit,
+    .btn-delete,
+    .btn-view {
+        padding: 0.45rem 1rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border: none;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
+    .btn-edit {
+        background: #ffc107;
+        color: #000;
+    }
+
+    .btn-edit:hover {
+        background: #e0a800;
+    }
+
+    .btn-delete {
+        background: #fff;
+        color: #000;
+        border: 2px solid #000;
+    }
+
+    .btn-delete:hover {
+        background: #000;
+        color: #fff;
+    }
+
+    .btn-view {
+        background: #000;
+        color: #fff;
+    }
+
+    .btn-view:hover {
+        background: #333;
     }
 
     .empty-state {
-        padding: 40px 20px;
+        text-align: center;
+        padding: 3rem 2rem;
+        color: #999;
     }
 
-    /* Responsive adjustments */
+    .empty-state i {
+        font-size: 2.5rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+
+    .pagination-wrapper {
+        padding: 1.5rem;
+        background: #f8f8f8;
+        border-top: 1px solid #e0e0e0;
+    }
+
+    .pagination {
+        display: flex;
+        justify-content: center;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+    }
+
+    .page-item {
+        list-style: none;
+    }
+
+    .page-link {
+        padding: 0.5rem 0.75rem;
+        background: #fff;
+        border: 1px solid #ccc;
+        color: #000;
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 0.9rem;
+        transition: all 0.2s ease;
+    }
+
+    .page-link:hover {
+        background: #000;
+        color: #fff;
+        border-color: #000;
+    }
+
+    .page-item.active .page-link {
+        background: #000;
+        color: #fff;
+        border-color: #000;
+    }
+
+    .page-item.disabled .page-link {
+        background: #f8f8f8;
+        color: #ccc;
+        cursor: not-allowed;
+        border-color: #e0e0e0;
+    }
+
+    .pagination-info {
+        text-align: center;
+        color: #666;
+        font-size: 0.9rem;
+    }
+
+    @media (max-width: 1024px) {
+        .filter-row {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+
     @media (max-width: 768px) {
-        .btn-action {
-            padding: 6px 10px;
-            font-size: 12px;
-            min-width: 60px;
+        .colors-container {
+            padding: 1rem;
         }
 
-        .btn-action i {
-            font-size: 12px;
+        .colors-header {
+            flex-direction: column;
+            gap: 1rem;
+            align-items: flex-start;
         }
 
-        .table td,
-        .table th {
-            padding: 10px 8px;
+        .filter-row {
+            grid-template-columns: 1fr;
+        }
+
+        .action-buttons {
+            flex-direction: column;
         }
     }
 </style>
-<!--------------------------->
-<!-- START MAIN AREA -->
-<!--------------------------->
+
 <div class="content-wrapper">
-    <div class="container-fluid mt-4">
-        <div class="row">
-            <div class="col-md-12">
-                <nav aria-label="breadcrumb">
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="dashboard.php"><i class="fas fa-home"></i> Dashboard</a></li>
-                        <li class="breadcrumb-item active" aria-current="page">All Reviews</li>
-                    </ol>
-                </nav>
-            </div>
+    <div class="page-header">
+        <h3 class="page-title">
+            <span class="page-title-icon bg-gradient-primary text-white me-2">
+                <i class="mdi mdi-comment-text"></i>
+            </span> Reviews
+        </h3>
+    </div>
+
+    <div class="colors-container">
+        <div class="colors-header">
+            <h1>Customer Reviews</h1>
+            <a href="add-review.php" class="btn-add">
+                <span class="mdi mdi-plus-circle"></span> Add Review
+            </a>
         </div>
 
-        <div class="row mb-4">
-            <div class="col-md-12">
-                <div class="card shadow">
-                    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-                        <h4 class="mb-0"><i class="fas fa-comments"></i> Customer Reviews</h4>
-                        <a href="add-review.php" class="btn btn-light btn-sm">
-                            <i class="fas fa-plus"></i> Add New Review
-                        </a>
+        <div class="list-section">
+            <!-- Search & Sort Filters -->
+            <div class="search-filters">
+                <form method="GET" action="">
+                    <div class="filter-row">
+                        <div class="filter-group">
+                            <label>Search</label>
+                            <input type="text" name="search" class="filter-input"
+                                placeholder="Search reviews..."
+                                value="<?php echo htmlspecialchars($search); ?>">
+                        </div>
+
+                        <div class="filter-group">
+                            <label>Product</label>
+                            <select name="product_id" class="filter-select">
+                                <option value="">All Products</option>
+                                <?php foreach ($products as $product): ?>
+                                    <option value="<?php echo $product['product_id']; ?>"
+                                        <?php echo ($product_id == $product['product_id']) ? 'selected' : ''; ?>>
+                                        <?php echo htmlspecialchars($product['product_title']); ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+
+                        <div class="filter-group">
+                            <label>Rating</label>
+                            <select name="rating" class="filter-select">
+                                <option value="">All</option>
+                                <?php for ($i = 5; $i >= 1; $i--): ?>
+                                    <option value="<?php echo $i; ?>"
+                                        <?php echo ($rating_filter == $i) ? 'selected' : ''; ?>>
+                                        <?php echo $i; ?> Star<?php echo ($i > 1) ? 's' : ''; ?>
+                                    </option>
+                                <?php endfor; ?>
+                            </select>
+                        </div>
+
+                        <div class="filter-group">
+                            <label>From Date</label>
+                            <input type="date" name="date_from" class="filter-input"
+                                value="<?php echo htmlspecialchars($date_from); ?>">
+                        </div>
+
+                        <div class="filter-group">
+                            <label>To Date</label>
+                            <input type="date" name="date_to" class="filter-input"
+                                value="<?php echo htmlspecialchars($date_to); ?>">
+                        </div>
+
+                        <div style="display: flex; gap: 0.5rem; align-items: end;">
+                            <button type="submit" class="btn-search">
+                                <span class="mdi mdi-magnify"></span> Search
+                            </button>
+                            <a href="<?php echo basename($_SERVER['PHP_SELF']); ?>" class="btn-reset">
+                                <span class="mdi mdi-refresh"></span> Reset
+                            </a>
+                        </div>
                     </div>
-                    <div class="card-body">
-                        <!-- Search and Filter Form -->
-                        <form method="GET" action="" class="mb-4">
-                            <div class="row">
-                                <div class="col-md-3">
-                                    <div class="form-group">
-                                        <label for="search">Search</label>
-                                        <input type="text" class="form-control" id="search" name="search"
-                                            value="<?php echo htmlspecialchars($search); ?>"
-                                            placeholder="Search reviews...">
-                                    </div>
-                                </div>
-                                <div class="col-md-2">
-                                    <div class="form-group">
-                                        <label for="product_id">Product</label>
-                                        <select class="form-control" id="product_id" name="product_id">
-                                            <option value="">All Products</option>
-                                            <?php foreach ($products as $product): ?>
-                                                <option value="<?php echo $product['product_id']; ?>"
-                                                    <?php echo ($product_id == $product['product_id']) ? 'selected' : ''; ?>>
-                                                    <?php echo htmlspecialchars($product['product_title']); ?>
-                                                </option>
-                                            <?php endforeach; ?>
-                                        </select>
-                                    </div>
-                                </div>
-                                <div class="col-md-2">
-                                    <div class="form-group">
-                                        <label for="rating">Rating</label>
-                                        <select class="form-control" id="rating" name="rating">
-                                            <option value="">All Ratings</option>
-                                            <?php for ($i = 5; $i >= 1; $i--): ?>
-                                                <option value="<?php echo $i; ?>"
-                                                    <?php echo ($rating_filter == $i) ? 'selected' : ''; ?>>
-                                                    <?php echo $i; ?> Star<?php echo ($i > 1) ? 's' : ''; ?>
-                                                </option>
-                                            <?php endfor; ?>
-                                        </select>
-                                    </div>
-                                </div>
-                                <div class="col-md-2">
-                                    <div class="form-group">
-                                        <label for="date_from">From Date</label>
-                                        <input type="date" class="form-control" id="date_from" name="date_from"
-                                            value="<?php echo htmlspecialchars($date_from); ?>">
-                                    </div>
-                                </div>
-                                <div class="col-md-2">
-                                    <div class="form-group">
-                                        <label for="date_to">To Date</label>
-                                        <input type="date" class="form-control" id="date_to" name="date_to"
-                                            value="<?php echo htmlspecialchars($date_to); ?>">
-                                    </div>
-                                </div>
-                                <div class="col-md-1">
-                                    <div class="form-group">
-                                        <label>&nbsp;</label>
-                                        <button type="submit" class="btn btn-primary btn-block">
-                                            <i class="fas fa-filter"></i> Filter
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        </form>
+                </form>
+            </div>
 
-                        <?php if (isset($success_message)): ?>
-                            <div class="alert alert-success alert-dismissible fade show" role="alert">
-                                <i class="fas fa-check-circle"></i> <?php echo htmlspecialchars($success_message); ?>
-                                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                                    <span aria-hidden="true">&times;</span>
-                                </button>
-                            </div>
-                        <?php endif; ?>
+            <?php if (isset($success_message)): ?>
+                <div class="alert alert-success">
+                    <span class="mdi mdi-check-circle"></span> <?php echo htmlspecialchars($success_message); ?>
+                </div>
+            <?php endif; ?>
 
-                        <?php if (isset($error_message)): ?>
-                            <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                                <i class="fas fa-exclamation-circle"></i> <?php echo htmlspecialchars($error_message); ?>
-                                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                                    <span aria-hidden="true">&times;</span>
-                                </button>
-                            </div>
-                        <?php endif; ?>
+            <?php if (isset($error_message)): ?>
+                <div class="alert alert-danger">
+                    <span class="mdi mdi-alert-circle"></span> <?php echo htmlspecialchars($error_message); ?>
+                </div>
+            <?php endif; ?>
 
-                        <!-- Reviews Statistics -->
-                        <div class="row mb-4">
-                            <div class="col-md-12">
-                                <div class="card bg-light">
-                                    <div class="card-body">
-                                        <div class="row text-center">
-                                            <div class="col-md-3">
-                                                <h5 class="text-primary"><?php echo $total_rows; ?></h5>
-                                                <p class="text-muted mb-0">Total Reviews</p>
-                                            </div>
-                                            <div class="col-md-3">
-                                                <h5 class="text-success"><?php echo $limit; ?></h5>
-                                                <p class="text-muted mb-0">Per Page</p>
-                                            </div>
-                                            <div class="col-md-3">
-                                                <h5 class="text-info"><?php echo $page; ?></h5>
-                                                <p class="text-muted mb-0">Current Page</p>
-                                            </div>
-                                            <div class="col-md-3">
-                                                <h5 class="text-warning"><?php echo $total_pages; ?></h5>
-                                                <p class="text-muted mb-0">Total Pages</p>
+            <div class="table-info">
+                <span class="mdi mdi-comment-text"></span>
+                Total Reviews: <?php echo $total_rows; ?> | Page <?php echo $page; ?> of <?php echo $total_pages; ?>
+            </div>
+
+            <div class="table-container">
+                <table class="reviews-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 60px;">#</th>
+                            <th style="width: 180px;">Customer</th>
+                            <th style="width: 220px;">Product</th>
+                            <th>Review</th>
+                            <th style="width: 100px;">Rating</th>
+                            <th style="width: 120px;">Date</th>
+                            <th style="width: 200px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php if (count($reviews) > 0): ?>
+                            <?php foreach ($reviews as $review): ?>
+                                <tr>
+                                    <td><?php echo $review['id']; ?></td>
+                                    <td>
+                                        <div class="customer-info">
+                                            <strong><?php echo htmlspecialchars($review['user_fName'] . ' ' . $review['user_lName']); ?></strong>
+                                            <small><?php echo htmlspecialchars($review['user_email']); ?></small>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="product-cell">
+                                            <?php if (!empty($review['product_img1'])): ?>
+                                                <img src="../uploads/products/<?php echo htmlspecialchars($review['product_img1']); ?>"
+                                                    alt="<?php echo htmlspecialchars($review['product_title']); ?>"
+                                                    class="product-img">
+                                            <?php else: ?>
+                                                <div class="no-image">
+                                                    <span class="mdi mdi-image"></span>
+                                                </div>
+                                            <?php endif; ?>
+                                            <div class="product-info">
+                                                <strong><?php echo htmlspecialchars($review['product_title']); ?></strong>
+                                                <small>ID: <?php echo $review['product_id']; ?></small>
                                             </div>
                                         </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Reviews Table -->
-                        <!-- Reviews Table -->
-                        <div class="table-responsive" style="overflow-x: auto;">
-                            <table class="table table-bordered table-hover table-striped" style="min-width: 1200px;">
-                                <thead class="thead-dark">
-                                    <tr>
-                                        <th width="60" class="text-center">ID</th>
-                                        <th width="200">Customer</th>
-                                        <th width="250">Product</th>
-                                        <th width="300">Review</th>
-                                        <th width="120" class="text-center">Rating</th>
-                                        <th width="120" class="text-center">Date</th>
-                                        <th width="120" class="text-center">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <?php if (count($reviews) > 0): ?>
-                                        <?php foreach ($reviews as $review): ?>
-                                            <tr>
-                                                <td class="text-center"><?php echo $review['id']; ?></td>
-                                                <td>
-                                                    <div class="customer-info">
-                                                        <strong class="d-block"><?php echo htmlspecialchars($review['user_fName'] . ' ' . $review['user_lName']); ?></strong>
-                                                        <small class="text-muted"><?php echo htmlspecialchars($review['user_email']); ?></small>
-                                                    </div>
-                                                </td>
-                                                <td>
-                                                    <div class="d-flex align-items-center">
-                                                        <?php if (!empty($review['product_img1'])): ?>
-                                                            <img src="../uploads/products/<?php echo htmlspecialchars($review['product_img1']); ?>"
-                                                                alt="<?php echo htmlspecialchars($review['product_title']); ?>"
-                                                                class="img-thumbnail mr-3" style="width: 60px; height: 60px; object-fit: cover;">
-                                                        <?php else: ?>
-                                                            <div class="no-image mr-3 d-flex align-items-center justify-content-center"
-                                                                style="width: 60px; height: 60px; background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 4px;">
-                                                                <i class="fas fa-image text-muted"></i>
-                                                            </div>
-                                                        <?php endif; ?>
-                                                        <div class="product-info">
-                                                            <strong class="d-block"><?php echo htmlspecialchars($review['product_title']); ?></strong>
-                                                            <small class="text-muted">ID: <?php echo $review['product_id']; ?></small>
-                                                        </div>
-                                                    </div>
-                                                </td>
-                                                <td>
-                                                    <div class="review-text" style="max-height: 120px; overflow-y: auto; padding-right: 10px;">
-                                                        <?php
-                                                        $review_text = htmlspecialchars($review['review_text']);
-                                                        if (strlen($review_text) > 200) {
-                                                            echo nl2br(substr($review_text, 0, 200) . '...');
-                                                            echo '<small class="text-primary d-block mt-1">Read more</small>';
-                                                        } else {
-                                                            echo nl2br($review_text);
-                                                        }
-                                                        ?>
-                                                    </div>
-                                                </td>
-                                                <td class="text-center">
-                                                    <div class="d-flex flex-column align-items-center">
-                                                        <div class="star-rating-small mb-1">
-                                                            <?php for ($i = 1; $i <= 5; $i++): ?>
-                                                                <?php if ($i <= $review['ratings']): ?>
-                                                                    <i class="fas fa-star text-warning" style="font-size: 16px;"></i>
-                                                                <?php else: ?>
-                                                                    <i class="far fa-star text-muted" style="font-size: 16px;"></i>
-                                                                <?php endif; ?>
-                                                            <?php endfor; ?>
-                                                        </div>
-                                                        <div>
-                                                            <span class="badge badge-pill badge-info" style="font-size: 12px;">
-                                                                <?php echo $review['ratings']; ?>/5
-                                                            </span>
-                                                        </div>
-                                                    </div>
-                                                </td>
-                                                <td class="text-center">
-                                                    <div class="date-info">
-                                                        <div class="font-weight-bold"><?php
-                                                                                        $date = new DateTime($review['created_at']);
-                                                                                        echo $date->format('M d, Y');
-                                                                                        ?></div>
-                                                        <div class="text-muted small"><?php echo $date->format('h:i A'); ?></div>
-                                                    </div>
-                                                </td>
-<td class="text-center">
-    <div class="btn-group" role="group" style="gap: 5px;">
-        <a href="edit-review.php?id=<?php echo $review['id']; ?>"
-            class="btn btn-warning btn-action" title="Edit Review">
-            <i class="fas fa-edit mr-1"></i> Edit
-        </a>
-<a href="all-reviews.php?delete_id=<?php echo $review['id']; ?>"
-   class="btn btn-danger btn-action"
-   onclick="return confirm('Are you sure you want to delete this review?');">
-    <i class="fas fa-trash mr-1"></i> Delete
-</a>
-
-        <a href="view-review.php?id=<?php echo $review['id']; ?>"
-            class="btn btn-info btn-action" title="View Details">
-            <i class="fas fa-eye mr-1"></i> View
-        </a>
-    </div>
-</td>
-                                            </tr>
-                                        <?php endforeach; ?>
-                                    <?php else: ?>
-                                        <tr>
-                                            <td colspan="7" class="text-center py-5">
-                                                <div class="empty-state">
-                                                    <i class="fas fa-comment-slash fa-4x text-muted mb-4"></i>
-                                                    <h4 class="text-muted">No reviews found</h4>
-                                                    <p class="text-muted mb-4">
-                                                        <?php echo !empty($search) || $product_id > 0 || $rating_filter > 0 ?
-                                                            'Try changing your filters or search terms' :
-                                                            'Start by adding some customer reviews'; ?>
-                                                    </p>
-                                                    <?php if (empty($search) && $product_id == 0 && $rating_filter == 0): ?>
-                                                        <a href="add-review.php" class="btn btn-primary btn-lg">
-                                                            <i class="fas fa-plus mr-2"></i> Add First Review
-                                                        </a>
+                                    </td>
+                                    <td>
+                                        <div class="review-text">
+                                            <?php
+                                            $review_text = htmlspecialchars($review['review_text']);
+                                            echo strlen($review_text) > 150 ? substr($review_text, 0, 150) . '...' : $review_text;
+                                            ?>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="rating-display">
+                                            <div class="stars">
+                                                <?php for ($i = 1; $i <= 5; $i++): ?>
+                                                    <?php if ($i <= $review['ratings']): ?>
+                                                        <span class="mdi mdi-star star-filled"></span>
                                                     <?php else: ?>
-                                                        <a href="all-review.php" class="btn btn-outline-secondary">
-                                                            <i class="fas fa-times mr-2"></i> Clear Filters
-                                                        </a>
+                                                        <span class="mdi mdi-star-outline star-empty"></span>
                                                     <?php endif; ?>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    <?php endif; ?>
-                                </tbody>
-                            </table>
-                        </div>
-
-                        <!-- Pagination -->
-                        <?php if ($total_pages > 1): ?>
-                            <nav aria-label="Page navigation">
-                                <ul class="pagination justify-content-center">
-                                    <li class="page-item <?php echo ($page <= 1) ? 'disabled' : ''; ?>">
-                                        <a class="page-link" href="?<?php
-                                                                    echo http_build_query(array_merge($_GET, ['page' => $page - 1]));
-                                                                    ?>" aria-label="Previous">
-                                            <span aria-hidden="true">&laquo;</span>
-                                        </a>
-                                    </li>
-
-                                    <?php
-                                    $start_page = max(1, $page - 2);
-                                    $end_page = min($total_pages, $page + 2);
-
-                                    for ($i = $start_page; $i <= $end_page; $i++):
-                                    ?>
-                                        <li class="page-item <?php echo ($i == $page) ? 'active' : ''; ?>">
-                                            <a class="page-link" href="?<?php
-                                                                        echo http_build_query(array_merge($_GET, ['page' => $i]));
-                                                                        ?>">
-                                                <?php echo $i; ?>
+                                                <?php endfor; ?>
+                                            </div>
+                                            <span class="rating-badge"><?php echo $review['ratings']; ?>/5</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="date-info">
+                                            <strong><?php
+                                                    $date = new DateTime($review['created_at']);
+                                                    echo $date->format('M d, Y');
+                                                    ?></strong>
+                                            <small><?php echo $date->format('h:i A'); ?></small>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="action-buttons">
+                                            <a href="edit-review.php?id=<?php echo $review['id']; ?>" class="btn-edit">
+                                                <span class="mdi mdi-pencil"></span> Edit
                                             </a>
-                                        </li>
-                                    <?php endfor; ?>
-
-                                    <li class="page-item <?php echo ($page >= $total_pages) ? 'disabled' : ''; ?>">
-                                        <a class="page-link" href="?<?php
-                                                                    echo http_build_query(array_merge($_GET, ['page' => $page + 1]));
-                                                                    ?>" aria-label="Next">
-                                            <span aria-hidden="true">&raquo;</span>
-                                        </a>
-                                    </li>
-                                </ul>
-                            </nav>
-                            <p class="text-center text-muted">
-                                Showing <?php echo min($limit, $total_rows - $offset); ?> of <?php echo $total_rows; ?> reviews
-                            </p>
+                                            <a href="all-reviews.php?delete_id=<?php echo $review['id']; ?>"
+                                                class="btn-delete"
+                                                onclick="return confirm('Are you sure you want to delete this review?');">
+                                                <span class="mdi mdi-delete"></span> Delete
+                                            </a>
+                                            <a href="view-review.php?id=<?php echo $review['id']; ?>" class="btn-view">
+                                                <span class="mdi mdi-eye"></span> View
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <tr>
+                                <td colspan="7" class="empty-state">
+                                    <i class="mdi mdi-comment-outline"></i>
+                                    <p>No reviews found</p>
+                                </td>
+                            </tr>
                         <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <?php if ($total_pages > 1): ?>
+                <div class="pagination-wrapper">
+                    <ul class="pagination">
+                        <li class="page-item <?php echo ($page <= 1) ? 'disabled' : ''; ?>">
+                            <a class="page-link" href="?<?php echo http_build_query(array_merge($_GET, ['page' => $page - 1])); ?>">
+                                &laquo;
+                            </a>
+                        </li>
+
+                        <?php
+                        $start_page = max(1, $page - 2);
+                        $end_page = min($total_pages, $page + 2);
+
+                        for ($i = $start_page; $i <= $end_page; $i++):
+                        ?>
+                            <li class="page-item <?php echo ($i == $page) ? 'active' : ''; ?>">
+                                <a class="page-link" href="?<?php echo http_build_query(array_merge($_GET, ['page' => $i])); ?>">
+                                    <?php echo $i; ?>
+                                </a>
+                            </li>
+                        <?php endfor; ?>
+
+                        <li class="page-item <?php echo ($page >= $total_pages) ? 'disabled' : ''; ?>">
+                            <a class="page-link" href="?<?php echo http_build_query(array_merge($_GET, ['page' => $page + 1])); ?>">
+                                &raquo;
+                            </a>
+                        </li>
+                    </ul>
+                    <div class="pagination-info">
+                        Showing <?php echo min($limit, $total_rows - $offset); ?> of <?php echo $total_rows; ?> reviews
                     </div>
                 </div>
-            </div>
+            <?php endif; ?>
         </div>
     </div>
 </div>
 
-<style>
-    .star-rating-small {
-        font-size: 14px;
-    }
-
-    .table th {
-        background-color: #f8f9fa;
-        border-top: none;
-    }
-
-    .img-thumbnail {
-        object-fit: cover;
-    }
-
-    .btn-group-sm>.btn {
-        padding: 0.25rem 0.5rem;
-        font-size: 0.875rem;
-        line-height: 1.5;
-    }
-
-    .table-hover tbody tr:hover {
-        background-color: rgba(0, 123, 255, 0.05);
-    }
-
-    .card-header {
-        border-bottom: 1px solid rgba(0, 0, 0, 0.125);
-    }
-
-    .breadcrumb {
-        background-color: transparent;
-        padding: 0;
-        margin-bottom: 1rem;
-    }
-
-    .card-body .btn {
-        width: 100%;
-        padding: 15px;
-        margin-bottom: 0px;
-    }
-</style>
-
 <script>
-    // Clear filters
     document.addEventListener('DOMContentLoaded', function() {
-        // Add clear filter button functionality
-        const form = document.querySelector('form[method="GET"]');
-        if (form && (<?php echo !empty($search) || $product_id > 0 || $rating_filter > 0 || !empty($date_from) || !empty($date_to) ? 'true' : 'false'; ?>)) {
-            const clearBtn = document.createElement('div');
-            clearBtn.className = 'col-md-12 mt-2';
-            clearBtn.innerHTML = '<button type="button" class="btn btn-outline-secondary" onclick="window.location.href=\'all-review.php\'"><i class="fas fa-times"></i> Clear All Filters</button>';
-            form.querySelector('.row').appendChild(clearBtn);
-        }
-
-        // Initialize tooltips
-        if (typeof $().tooltip === 'function') {
-            $('[title]').tooltip();
-        }
-
         // Date range validation
-        const dateFrom = document.getElementById('date_from');
-        const dateTo = document.getElementById('date_to');
+        const dateFrom = document.querySelector('input[name="date_from"]');
+        const dateTo = document.querySelector('input[name="date_to"]');
 
         if (dateFrom && dateTo) {
             dateFrom.addEventListener('change', function() {
@@ -659,9 +861,5 @@ if (isset($_SESSION['error_message'])) {
         }
     });
 </script>
-
-<!--------------------------->
-<!-- END MAIN AREA -->
-<!--------------------------->
 
 <?php require 'footer.php'; ?>

@@ -102,6 +102,9 @@ CREATE TABLE order_info (
     user_email VARCHAR(100) NOT NULL,
     user_address TEXT NOT NULL,
     city_address VARCHAR(50) NOT NULL,
+    user_division_id int(11) NOT NULL DEFAULT 0,
+    user_district_id int(11) NOT NULL DEFAULT 0,
+    user_thana_id int(11) NOT NULL DEFAULT 0,
     invoice_no VARCHAR(50) NOT NULL,
     product_id INT NOT NULL,
     product_title VARCHAR(255) NOT NULL,
@@ -306,6 +309,7 @@ CREATE TABLE customer_reviews (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- Bank info 
 CREATE TABLE bank_information (
     id INT AUTO_INCREMENT PRIMARY KEY,
     bank_name TEXT DEFAULT NULL,

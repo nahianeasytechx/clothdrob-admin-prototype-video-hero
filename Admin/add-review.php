@@ -79,181 +79,323 @@ if ($user_result) {
 }
 ?>
 
-<!--------------------------->
-<!-- START MAIN AREA -->
-<!--------------------------->
+<style>
+    .review-container {
+        max-width: 100%;
+        margin: 0 auto;
+        padding: 2rem;
+        background: #ffffff;
+    }
+
+    .review-header {
+        margin-bottom: 2rem;
+        padding-bottom: 1rem;
+        border-bottom: 2px solid #000;
+    }
+
+    .review-header h1 {
+        font-size: 1.75rem;
+        font-weight: 600;
+        color: #000;
+        margin: 0;
+        letter-spacing: -0.5px;
+    }
+
+    .form-section {
+        background: #f8f8f8;
+        padding: 2rem;
+        border: 1px solid #e0e0e0;
+        max-width: 800px;
+        margin: 0 auto;
+    }
+
+    .form-section h2 {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: #000;
+        margin: 0 0 1.5rem 0;
+        padding-bottom: 1rem;
+        border-bottom: 2px solid #000;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .form-group label {
+        display: block;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #000;
+        margin-bottom: 0.5rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .form-input,
+    .form-select,
+    .form-textarea {
+        width: 100%;
+        padding: 0.75rem;
+        border: 1px solid #ccc;
+        font-size: 0.95rem;
+        background: #fff;
+        transition: border-color 0.2s ease;
+    }
+
+    .form-input:focus,
+    .form-select:focus,
+    .form-textarea:focus {
+        outline: none;
+        border-color: #000;
+    }
+
+    .form-textarea {
+        resize: vertical;
+        min-height: 120px;
+        font-family: inherit;
+    }
+
+    .form-hint {
+        font-size: 0.8rem;
+        color: #666;
+        margin-top: 0.5rem;
+    }
+
+    .text-danger {
+        color: #f44336;
+    }
+
+    .form-actions {
+        display: flex;
+        gap: 0.75rem;
+        margin-top: 2rem;
+    }
+
+    .btn-submit,
+    .btn-reset,
+    .btn-back {
+        padding: 0.75rem 1.5rem;
+        font-size: 0.9rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border: none;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+    }
+
+    .btn-submit {
+        background: #000;
+        color: #fff;
+        flex: 1;
+    }
+
+    .btn-submit:hover {
+        background: #333;
+    }
+
+    .btn-reset {
+        background: #fff;
+        color: #000;
+        border: 2px solid #000;
+    }
+
+    .btn-reset:hover {
+        background: #000;
+        color: #fff;
+    }
+
+    .btn-back {
+        background: #fff;
+        color: #666;
+        border: 2px solid #ccc;
+    }
+
+    .btn-back:hover {
+        background: #f8f8f8;
+        border-color: #000;
+        color: #000;
+    }
+
+    .alert {
+        padding: 0.75rem 1rem;
+        margin-bottom: 1.5rem;
+        border: 2px solid;
+        font-size: 0.9rem;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .alert-success {
+        background: #fff;
+        color: #000;
+        border-color: #000;
+    }
+
+    .alert-danger {
+        background: #fff;
+        color: #f44336;
+        border-color: #f44336;
+    }
+
+    .rating-dropdown {
+        font-size: 0.95rem;
+    }
+
+    .rating-dropdown option {
+        padding: 0.5rem;
+    }
+
+    /* Select2 Override to match style */
+    .select2-container--default .select2-selection--single {
+        height: calc(2.5rem + 2px) !important;
+        border: 1px solid #ccc !important;
+        background: #fff !important;
+    }
+
+    .select2-container--default .select2-selection--single:focus {
+        border-color: #000 !important;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: calc(2.5rem + 2px) !important;
+        padding-left: 0.75rem !important;
+        font-size: 0.95rem !important;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: calc(2.5rem + 2px) !important;
+    }
+
+    @media (max-width: 768px) {
+        .review-container {
+            padding: 1rem;
+        }
+
+        .form-section {
+            padding: 1.5rem;
+        }
+
+        .form-actions {
+            flex-direction: column;
+        }
+
+        .btn-submit,
+        .btn-reset,
+        .btn-back {
+            width: 100%;
+        }
+    }
+</style>
+
 <div class="content-wrapper">
-    <div class="container mt-4">
-        <div class="row">
-            <div class="col-md-12">
-                <nav aria-label="breadcrumb">
-                    <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="dashboard.php"><i class="fas fa-home"></i> Dashboard</a></li>
-                        <li class="breadcrumb-item"><a href="reviews.php">Reviews</a></li>
-                        <li class="breadcrumb-item active" aria-current="page">Add Review</li>
-                    </ol>
-                </nav>
-            </div>
-        </div>
-        
-        <div class="row justify-content-center">
-            <div class="col-md-8">
-                <div class="card shadow">
-                    <div class="card-header bg-primary text-white">
-                        <h4 class="mb-0"><i class="fas fa-comment-medical"></i> Add Customer Review</h4>
-                    </div>
-                    <div class="card-body">
-                        <?php if ($success_message): ?>
-                            <div class="alert alert-success alert-dismissible fade show" role="alert">
-                                <i class="fas fa-check-circle"></i> <?php echo htmlspecialchars($success_message); ?>
-                                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                                    <span aria-hidden="true">&times;</span>
-                                </button>
-                            </div>
-                        <?php endif; ?>
-                        
-                        <?php if ($error_message): ?>
-                            <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                                <i class="fas fa-exclamation-circle"></i> <?php echo htmlspecialchars($error_message); ?>
-                                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                                    <span aria-hidden="true">&times;</span>
-                                </button>
-                            </div>
-                        <?php endif; ?>
-                        
-                        <form method="POST" action="">
-                            <div class="form-group">
-                                <label for="product_id">Select Product <span class="text-danger">*</span></label>
-                                <select class="form-control select2" id="product_id" name="product_id" required>
-                                    <option value="">-- Select Product --</option>
-                                    <?php foreach ($products as $product): ?>
-                                        <option value="<?php echo $product['product_id']; ?>" 
-                                            <?php echo (isset($_POST['product_id']) && $_POST['product_id'] == $product['product_id']) ? 'selected' : ''; ?>>
-                                            <?php echo htmlspecialchars($product['product_title']); ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
-                            
-                            <div class="form-group">
-                                <label for="user_id">Select Customer <span class="text-danger">*</span></label>
-                                <select class="form-control select2" id="user_id" name="user_id" required>
-                                    <option value="">-- Select Customer --</option>
-                                    <?php foreach ($users as $user): ?>
-                                        <option value="<?php echo $user['user_id']; ?>" 
-                                            <?php echo (isset($_POST['user_id']) && $_POST['user_id'] == $user['user_id']) ? 'selected' : ''; ?>>
-                                            <?php echo htmlspecialchars($user['user_fName'] . ' ' . $user['user_lName'] . ' (' . $user['user_email'] . ')'); ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
-                            
-<div class="form-group">
-    <label for="ratings">Rating <span class="text-danger">*</span></label>
-    <select class="form-control rating-dropdown" id="ratings" name="ratings" required>
-        <option value="">-- Select Rating --</option>
-        <?php 
-        $rating_options = [
-            1 => '★☆☆☆☆ - Poor (1 Star)',
-            2 => '★★☆☆☆ - Fair (2 Stars)',
-            3 => '★★★☆☆ - Good (3 Stars)',
-            4 => '★★★★☆ - Very Good (4 Stars)',
-            5 => '★★★★★ - Excellent (5 Stars)'
-        ];
-        foreach ($rating_options as $value => $label): ?>
-            <option value="<?php echo $value; ?>" 
-                <?php echo (isset($_POST['ratings']) && $_POST['ratings'] == $value) ? 'selected' : ''; ?>
-                data-stars="<?php echo $value; ?>">
-                <?php echo $label; ?>
-            </option>
-        <?php endforeach; ?>
-    </select>
-    <small class="form-text text-muted">Select rating from 1 (worst) to 5 (best) stars</small>
-</div>
-                            
-                            <div class="form-group">
-                                <label for="review_text">Review Text <span class="text-danger">*</span></label>
-                                <textarea class="form-control" id="review_text" name="review_text" rows="5" 
-                                          required placeholder="Enter the customer's review text..." 
-                                          style="resize: vertical;"><?php echo isset($_POST['review_text']) ? htmlspecialchars($_POST['review_text']) : ''; ?></textarea>
-                            </div>
-                            
-                            <div class="form-group">
-                                <button type="submit" class="btn btn-primary btn-lg">
-                                    <i class="fas fa-save"></i> Submit Review
-                                </button>
-                                <button type="reset" class="btn btn-secondary btn-lg">
-                                    <i class="fas fa-redo"></i> Reset
-                                </button>
-                                <a href="customer-reviews.php" class="btn btn-outline-secondary btn-lg">
-                                    <i class="fas fa-arrow-left"></i> Back to Reviews
-                                </a>
-                            </div>
-                        </form>
-                    </div>
+    <div class="page-header">
+        <h3 class="page-title">
+            <span class="page-title-icon bg-gradient-primary text-white me-2">
+                <i class="mdi mdi-comment-text"></i>
+            </span> Reviews
+        </h3>
+    </div>
+
+    <div class="">
+
+
+        <div class="form-section">
+            <h2>Add Review</h2>
+
+            <?php if ($success_message): ?>
+                <div class="alert alert-success">
+                    <span class="mdi mdi-check-circle"></span> <?php echo htmlspecialchars($success_message); ?>
+                </div>
+            <?php endif; ?>
+            
+            <?php if ($error_message): ?>
+                <div class="alert alert-danger">
+                    <span class="mdi mdi-alert-circle"></span> <?php echo htmlspecialchars($error_message); ?>
+                </div>
+            <?php endif; ?>
+
+            <form method="POST" action="">
+                <div class="form-group">
+                    <label for="product_id">Select Product <span class="text-danger">*</span></label>
+                    <select class="form-select select2" id="product_id" name="product_id" required>
+                        <option value="">-- Select Product --</option>
+                        <?php foreach ($products as $product): ?>
+                            <option value="<?php echo $product['product_id']; ?>" 
+                                <?php echo (isset($_POST['product_id']) && $_POST['product_id'] == $product['product_id']) ? 'selected' : ''; ?>>
+                                <?php echo htmlspecialchars($product['product_title']); ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
                 </div>
                 
-
-            </div>
+                <div class="form-group">
+                    <label for="user_id">Select Customer <span class="text-danger">*</span></label>
+                    <select class="form-select select2" id="user_id" name="user_id" required>
+                        <option value="">-- Select Customer --</option>
+                        <?php foreach ($users as $user): ?>
+                            <option value="<?php echo $user['user_id']; ?>" 
+                                <?php echo (isset($_POST['user_id']) && $_POST['user_id'] == $user['user_id']) ? 'selected' : ''; ?>>
+                                <?php echo htmlspecialchars($user['user_fName'] . ' ' . $user['user_lName'] . ' (' . $user['user_email'] . ')'); ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="ratings">Rating <span class="text-danger">*</span></label>
+                    <select class="form-select rating-dropdown" id="ratings" name="ratings" required>
+                        <option value="">-- Select Rating --</option>
+                        <?php 
+                        $rating_options = [
+                            1 => '★☆☆☆☆ - Poor (1 Star)',
+                            2 => '★★☆☆☆ - Fair (2 Stars)',
+                            3 => '★★★☆☆ - Good (3 Stars)',
+                            4 => '★★★★☆ - Very Good (4 Stars)',
+                            5 => '★★★★★ - Excellent (5 Stars)'
+                        ];
+                        foreach ($rating_options as $value => $label): ?>
+                            <option value="<?php echo $value; ?>" 
+                                <?php echo (isset($_POST['ratings']) && $_POST['ratings'] == $value) ? 'selected' : ''; ?>
+                                data-stars="<?php echo $value; ?>">
+                                <?php echo $label; ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <small class="form-hint">Select rating from 1 (worst) to 5 (best) stars</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="review_text">Review Text <span class="text-danger">*</span></label>
+                    <textarea class="form-textarea" id="review_text" name="review_text" rows="5" 
+                              required placeholder="Enter the customer's review text..."><?php echo isset($_POST['review_text']) ? htmlspecialchars($_POST['review_text']) : ''; ?></textarea>
+                </div>
+                
+                <div class="form-actions">
+                    <button type="submit" class="btn-submit">
+                        <span class="mdi mdi-check-circle"></span> Submit Review
+                    </button>
+                    <button type="reset" class="btn-reset">
+                        <span class="mdi mdi-refresh"></span> Reset
+                    </button>
+                    <a href="customer-reviews.php" class="btn-back">
+                        <span class="mdi mdi-arrow-left"></span> Back
+                    </a>
+                </div>
+            </form>
         </div>
     </div>
 </div>
-
-<style>
-.star-rating {
-    display: flex;
-    flex-direction: row-reverse;
-    justify-content: flex-start;
-    font-size: 1.5rem;
-    gap: 5px;
-}
-
-.star-rating input[type="radio"] {
-    display: none;
-}
-
-.star-rating label {
-    cursor: pointer;
-    color: #ddd;
-    transition: color 0.2s, transform 0.2s;
-}
-
-.star-rating label:hover {
-    transform: scale(1.2);
-}
-
-.star-rating input[type="radio"]:checked ~ label,
-.star-rating label:hover,
-.star-rating label:hover ~ label {
-    color: #ffc107;
-}
-
-.star-rating input[type="radio"]:checked + label {
-    color: #ffc107;
-}
-
-.select2-container--default .select2-selection--single {
-    height: calc(2.25rem + 2px) !important;
-    border: 1px solid #ced4da !important;
-}
-
-.select2-container--default .select2-selection--single .select2-selection__rendered {
-    line-height: calc(2.25rem + 2px) !important;
-}
-
-.select2-container--default .select2-selection--single .select2-selection__arrow {
-    height: calc(2.25rem + 2px) !important;
-}
-
-.card {
-    border-radius: 10px;
-    border: none;
-}
-
-.card-header {
-    border-radius: 10px 10px 0 0 !important;
-}
-</style>
 
 <script>
 $(document).ready(function() {
@@ -266,17 +408,11 @@ $(document).ready(function() {
         });
     }
     
-    // Star rating interaction
-    $('.star-rating input').on('change', function() {
-        var rating = $(this).val();
-        console.log('Rating selected:', rating);
-    });
-    
     // Form validation
     $('form').on('submit', function(e) {
         var product_id = $('#product_id').val();
         var user_id = $('#user_id').val();
-        var ratings = $('input[name="ratings"]:checked').val();
+        var ratings = $('#ratings').val();
         var review_text = $('#review_text').val().trim();
         
         if (!product_id) {
@@ -296,6 +432,7 @@ $(document).ready(function() {
         if (!ratings) {
             e.preventDefault();
             alert('Please select a rating.');
+            $('#ratings').focus();
             return false;
         }
         
@@ -310,9 +447,5 @@ $(document).ready(function() {
     });
 });
 </script>
-
-<!--------------------------->
-<!-- END MAIN AREA -->
-<!--------------------------->
 
 <?php require 'footer.php'; ?>
