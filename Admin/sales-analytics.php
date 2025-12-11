@@ -2,7 +2,6 @@
 $current_page = basename($_SERVER['PHP_SELF']);
 $page_title = 'Sales Analytics Report';
 require 'header.php';
-
 // Load JSON data
 $divisions = json_decode(file_get_contents('js/division.json'), true)['data'];
 $districts = json_decode(file_get_contents('js/district.json'), true)['data'];
@@ -32,21 +31,11 @@ $where_clause = "WHERE 1=1";
 $params = [];
 $types = '';
 
+// Use user_division_id, user_district_id, user_thana_id directly
 if ($division_id > 0) {
-    // Get all district IDs for this division from JSON
-    $division_district_ids = [];
-    foreach ($districts as $district) {
-        if ($district['division_id'] == $division_id) {
-            $division_district_ids[] = intval($district['id']);
-        }
-    }
-    
-    if (!empty($division_district_ids)) {
-        $placeholders = str_repeat('?,', count($division_district_ids) - 1) . '?';
-        $where_clause .= " AND o.user_district_id IN ($placeholders)";
-        $params = array_merge($params, $division_district_ids);
-        $types .= str_repeat('i', count($division_district_ids));
-    }
+    $where_clause .= " AND o.user_division_id = ?";
+    $params[] = $division_id;
+    $types .= 'i';
 }
 
 if ($district_id > 0) {
@@ -105,7 +94,7 @@ if ($payment_methods_result) {
     }
 }
 
-// Summary Statistics
+// Summary Statistics Query
 $summary_query = "SELECT 
     COUNT(*) as total_orders,
     SUM(o.total_price) as total_revenue,
@@ -114,6 +103,19 @@ $summary_query = "SELECT
     FROM order_info o
     $where_clause";
 
+// Debug: Show the SQL query being executed (only if debug mode is enabled)
+if (isset($_GET['debug'])) {
+    $debug_sql = $summary_query;
+    if (!empty($params)) {
+        // Replace placeholders with actual values for debugging
+        foreach ($params as $param) {
+            $debug_sql = preg_replace('/\?/', "'" . $conn->real_escape_string($param) . "'", $debug_sql, 1);
+        }
+    }
+    error_log("Sales Analytics SQL: $debug_sql");
+}
+
+// Execute summary query
 $stmt = $conn->prepare($summary_query);
 if (!empty($params)) {
     $stmt->bind_param($types, ...$params);
@@ -243,9 +245,32 @@ $recent_orders = [];
 while ($row = $recent_orders_result->fetch_assoc()) {
     $row['district_name'] = isset($district_map[$row['user_district_id']]) ? $district_map[$row['user_district_id']]['name'] : 'Unknown';
     $row['thana_name'] = isset($thana_map[$row['user_thana_id']]) ? $thana_map[$row['user_thana_id']]['name'] : 'Unknown';
+    
+    // Get division name
+    $division_name = 'Unknown';
+    if ($row['user_division_id'] > 0) {
+        foreach ($divisions as $div) {
+            if ($div['id'] == $row['user_division_id']) {
+                $division_name = $div['name'];
+                break;
+            }
+        }
+    }
+    $row['division_name'] = $division_name;
+    
     $recent_orders[] = $row;
 }
 $stmt->close();
+
+// Debug: Let's check what we're getting
+if (isset($_GET['debug'])) {
+    error_log("Division ID filter: $division_id");
+    error_log("District ID filter: $district_id");
+    error_log("Thana ID filter: $thana_id");
+    error_log("Total orders found: " . ($summary['total_orders'] ?? 0));
+    error_log("Where clause: $where_clause");
+    error_log("Params: " . json_encode($params));
+}
 ?>
 
 <style>
@@ -584,6 +609,16 @@ $stmt->close();
         margin-top: 1rem;
     }
 
+    .debug-info {
+        background: #f8f8f8;
+        border: 1px solid #e0e0e0;
+        padding: 1rem;
+        margin-bottom: 1rem;
+        font-family: monospace;
+        font-size: 0.9rem;
+        color: #666;
+    }
+
     @media (max-width: 1200px) {
         .summary-cards {
             grid-template-columns: repeat(2, 1fr);
@@ -641,13 +676,28 @@ $stmt->close();
             </div>
         </div>
 
+        <!-- Debug Info -->
+        <?php if (isset($_GET['debug'])): ?>
+        <div class="debug-info">
+            <strong>Debug Information:</strong><br>
+            Division ID: <?php echo $division_id; ?><br>
+            District ID: <?php echo $district_id; ?><br>
+            Thana ID: <?php echo $thana_id; ?><br>
+            Total Orders: <?php echo $summary['total_orders'] ?? 0; ?><br>
+            SQL Query: <?php echo htmlspecialchars($summary_query); ?><br>
+            Where Clause: <?php echo htmlspecialchars($where_clause); ?><br>
+            Params: <?php echo json_encode($params); ?><br>
+            Types: <?php echo $types; ?>
+        </div>
+        <?php endif; ?>
+
         <!-- Search & Filters -->
         <div class="search-filters">
             <form method="GET" action="">
                 <div class="filter-row">
                     <div class="filter-group">
                         <label>Division</label>
-                        <select name="division_id" id="division_id" class="filter-select" onchange="this.form.submit()">
+                        <select name="division_id" id="division_id" class="filter-select" onchange="updateDistricts()">
                             <option value="">All Divisions</option>
                             <?php foreach ($divisions as $division): ?>
                                 <option value="<?php echo $division['id']; ?>"
@@ -720,6 +770,21 @@ $stmt->close();
                     <button type="button" class="btn-export" onclick="exportReport()">
                         <span class="mdi mdi-file-export"></span> Export Report
                     </button>
+
+                    <!-- Sales Debug button commented -->
+                    <!-- <?php if (!isset($_GET['debug'])): ?>
+                    <a href="?<?php echo http_build_query(array_merge($_GET, ['debug' => 1])); ?>" class="btn-reset">
+                        <span class="mdi mdi-bug"></span> Debug
+                    </a>
+                    <?php else: ?>
+                    <a href="?<?php 
+                        $debug_params = $_GET;
+                        unset($debug_params['debug']);
+                        echo http_build_query($debug_params); 
+                    ?>" class="btn-reset">
+                        <span class="mdi mdi-eye-off"></span> Hide Debug
+                    </a>
+                    <?php endif; ?> -->
                 </div>
             </form>
         </div>
@@ -748,7 +813,16 @@ $stmt->close();
             </div>
         </div>
 
-        <!-- Charts Section -->
+        <!-- Show message if no data found -->
+        <?php if (($summary['total_orders'] ?? 0) == 0): ?>
+        <div style="background: #fff3cd; border: 1px solid #ffeaa7; padding: 1rem; margin-bottom: 2rem; color: #856404;">
+            <strong><span class="mdi mdi-alert"></span> No orders found with the current filters.</strong>
+            <p style="margin: 0.5rem 0 0 0;">Try adjusting your filters.</p>
+        </div>
+        <?php endif; ?>
+
+        <!-- Charts Section (only show if we have data) -->
+        <?php if (($summary['total_orders'] ?? 0) > 0): ?>
         <div class="chart-section">
             <div class="chart-card">
                 <div class="chart-header">
@@ -898,8 +972,9 @@ $stmt->close();
                                     </td>
                                     <td>
                                         <div class="product-info">
-                                            <small><?php echo htmlspecialchars($order['district_name']); ?></small>
-                                            <small><?php echo htmlspecialchars($order['thana_name']); ?></small>
+                                            <small>Division: <?php echo htmlspecialchars($order['division_name']); ?></small>
+                                            <small>District: <?php echo htmlspecialchars($order['district_name']); ?></small>
+                                            <small>Thana: <?php echo htmlspecialchars($order['thana_name']); ?></small>
                                         </div>
                                     </td>
                                     <td><strong>৳<?php echo number_format($order['total_price']); ?></strong></td>
@@ -938,6 +1013,7 @@ $stmt->close();
                 </table>
             </div>
         </div>
+        <?php endif; ?>
     </div>
 </div>
 
@@ -946,6 +1022,7 @@ $stmt->close();
 
 <script>
 // Create maps for JavaScript
+const divisions = <?php echo json_encode($divisions); ?>;
 const districts = <?php echo json_encode($districts); ?>;
 const thanas = <?php echo json_encode($thanas); ?>;
 
@@ -967,98 +1044,136 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    // Update districts when division changes
+    const divisionSelect = document.getElementById('division_id');
+    if (divisionSelect) {
+        divisionSelect.addEventListener('change', updateDistricts);
+    }
+    
     // Update thanas when district changes
-    document.getElementById('district_id').addEventListener('change', updateThanas);
+    const districtSelect = document.getElementById('district_id');
+    if (districtSelect) {
+        districtSelect.addEventListener('change', updateThanas);
+    }
 
-    // Initialize Revenue Chart
-    const revenueCtx = document.getElementById('revenueChart').getContext('2d');
-    const revenueChart = new Chart(revenueCtx, {
-        type: 'line',
-        data: {
-            labels: <?php echo json_encode($revenue_labels); ?>,
-            datasets: [{
-                label: 'Revenue (৳)',
-                data: <?php echo json_encode($revenue_data); ?>,
-                borderColor: '#000',
-                backgroundColor: 'rgba(0, 0, 0, 0.1)',
-                borderWidth: 2,
-                fill: true,
-                tension: 0.4
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: {
-                    display: true,
-                    position: 'top',
-                }
+    // Initialize Revenue Chart (only if we have data)
+    <?php if (($summary['total_orders'] ?? 0) > 0 && !empty($revenue_data)): ?>
+    const revenueCtx = document.getElementById('revenueChart');
+    if (revenueCtx) {
+        const revenueChart = new Chart(revenueCtx.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: <?php echo json_encode($revenue_labels); ?>,
+                datasets: [{
+                    label: 'Revenue (৳)',
+                    data: <?php echo json_encode($revenue_data); ?>,
+                    borderColor: '#000',
+                    backgroundColor: 'rgba(0, 0, 0, 0.1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4
+                }]
             },
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    ticks: {
-                        callback: function(value) {
-                            return '৳' + value.toLocaleString();
-                        }
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top',
                     }
-                }
-            }
-        }
-    });
-
-    // Initialize Status Chart
-    const statusCtx = document.getElementById('statusChart').getContext('2d');
-    const statusColors = {
-        'Pending': '#FFE5B4',
-        'Processing': '#E3F2FD',
-        'Completed': '#E8F5E9',
-        'Cancelled': '#FFEBEE',
-        'Shipped': '#FFF3E0',
-        'Delivered': '#E8F5E9'
-    };
-    
-    const statusChartData = {
-        labels: <?php echo json_encode($status_labels); ?>,
-        datasets: [{
-            data: <?php echo json_encode($status_data); ?>,
-            backgroundColor: <?php echo json_encode($status_labels); ?>.map(label => statusColors[label] || '#CCCCCC'),
-            borderWidth: 1,
-            borderColor: '#fff'
-        }]
-    };
-    
-    const statusChart = new Chart(statusCtx, {
-        type: 'doughnut',
-        data: statusChartData,
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: {
-                    position: 'right',
                 },
-                tooltip: {
-                    callbacks: {
-                        label: function(context) {
-                            let label = context.label || '';
-                            if (label) {
-                                label += ': ';
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return '৳' + value.toLocaleString();
                             }
-                            label += context.parsed;
-                            return label;
                         }
                     }
                 }
             }
-        }
-    });
+        });
+    }
+    <?php endif; ?>
+
+    // Initialize Status Chart (only if we have data)
+    <?php if (($summary['total_orders'] ?? 0) > 0 && !empty($status_data)): ?>
+    const statusCtx = document.getElementById('statusChart');
+    if (statusCtx) {
+        const statusColors = {
+            'Pending': '#FFE5B4',
+            'Processing': '#E3F2FD',
+            'Completed': '#E8F5E9',
+            'Cancelled': '#FFEBEE',
+            'Shipped': '#FFF3E0',
+            'Delivered': '#E8F5E9'
+        };
+        
+        const statusChartData = {
+            labels: <?php echo json_encode($status_labels); ?>,
+            datasets: [{
+                data: <?php echo json_encode($status_data); ?>,
+                backgroundColor: <?php echo json_encode($status_labels); ?>.map(label => statusColors[label] || '#CCCCCC'),
+                borderWidth: 1,
+                borderColor: '#fff'
+            }]
+        };
+        
+        const statusChart = new Chart(statusCtx.getContext('2d'), {
+            type: 'doughnut',
+            data: statusChartData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'right',
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let label = context.label || '';
+                                if (label) {
+                                    label += ': ';
+                                }
+                                label += context.parsed;
+                                return label;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+    <?php endif; ?>
 });
+
+function updateDistricts() {
+    const divisionId = document.getElementById('division_id').value;
+    const districtSelect = document.getElementById('district_id');
+    
+    if (!districtSelect) return;
+    
+    // Filter districts based on selected division
+    const filteredDistricts = districts.filter(district => district.division_id == divisionId);
+    
+    // Update district select options
+    districtSelect.innerHTML = '<option value="">All Districts</option>';
+    filteredDistricts.forEach(district => {
+        districtSelect.innerHTML += `<option value="${district.id}">${district.name}</option>`;
+    });
+    
+    // Clear thana selection
+    updateThanas();
+}
 
 function updateThanas() {
     const districtId = document.getElementById('district_id').value;
     const thanaSelect = document.getElementById('thana_id');
+    
+    if (!thanaSelect) return;
     
     // Filter thanas based on selected district
     const filteredThanas = thanas.filter(thana => thana.district_id == districtId);
