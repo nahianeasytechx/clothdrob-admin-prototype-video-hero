@@ -767,9 +767,9 @@ if (isset($_GET['debug'])) {
                     <a href="<?php echo basename($_SERVER['PHP_SELF']); ?>" class="btn-reset">
                         <span class="mdi mdi-refresh"></span> Reset
                     </a>
-                    <button type="button" class="btn-export" onclick="exportReport()">
+                    <!-- <button type="button" class="btn-export" onclick="exportReport()">
                         <span class="mdi mdi-file-export"></span> Export Report
-                    </button>
+                    </button> -->
 
                     <!-- Sales Debug button commented -->
                     <!-- <?php if (!isset($_GET['debug'])): ?>

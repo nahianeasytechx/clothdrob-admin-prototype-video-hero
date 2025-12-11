@@ -349,7 +349,7 @@
             <li class="nav-item">
                   <a class="nav-link" data-bs-toggle="collapse" href="#salesanalytics" aria-expanded="false" aria-controls="reviews">
                     <span class="menu-title">Sales Analytics</span>
-                <i class="mdi mdi-bank menu-icon"></i>
+                <i class="mdi mdi-chart-bar menu-icon"></i>
                   </a>
                   <div class="collapse" id="salesanalytics">
                     <ul class="nav flex-column sub-menu">
