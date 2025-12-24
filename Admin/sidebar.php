@@ -359,7 +359,12 @@
                     </ul>
                   </div>
                 </li>
-
+            <li class="nav-item">
+              <a class="nav-link" href="parcel-list.php">
+                <span class="menu-title">Parcel List</span>
+                <i class="mdi mdi-storefront menu-icon"></i>
+              </a>
+            </li>
             <?php if (isset($access['settings']) && $access['settings'] == 1): ?>
             <li class="nav-item">
               <a class="nav-link" href="settings.php">

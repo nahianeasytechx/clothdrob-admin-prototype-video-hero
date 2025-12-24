@@ -1,8 +1,7 @@
 <?php
-require 'header.php';
 $current_page = basename($_SERVER['PHP_SELF']);
 $page_title = 'All Customer Reviews';
-
+require 'header.php';
 // Pagination variables
 $limit = 20; // Number of records per page
 $page = isset($_GET['page']) ? intval($_GET['page']) : 1;
