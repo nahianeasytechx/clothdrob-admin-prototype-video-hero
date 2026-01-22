@@ -1,0 +1,90 @@
+--sql tables for coins and rewards
+CREATE TABLE product_coins (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    product_id INT NOT NULL,
+    receiveable_coins INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_product_coins_product
+        FOREIGN KEY (product_id)
+        REFERENCES product_info(product_id)
+        ON DELETE CASCADE
+);
+CREATE TABLE users_available_coin (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    available_coins INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_users_available_coin_user
+        FOREIGN KEY (user_id)
+        REFERENCES user_info(user_id)
+        ON DELETE CASCADE
+);
+CREATE TABLE reward_products (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(255) NOT NULL,
+    description TEXT,
+    img VARCHAR(255),
+    img2 VARCHAR(255),
+    img3 VARCHAR(255),
+    img4 VARCHAR(255),
+    price_in_coins INT NOT NULL,
+    available_stock INT NOT NULL DEFAULT 0,
+    slug VARCHAR(255) NOT NULL UNIQUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE reward_orders (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    order_no VARCHAR(255) NOT NULL UNIQUE,
+    user_id INT NOT NULL,
+    reward_product_id INT NOT NULL,
+    city VARCHAR(255),
+    shipping_address TEXT NOT NULL,
+    quantity INT NOT NULL DEFAULT 1,
+    total_price_in_coins INT NOT NULL,
+    order_status ENUM('Pending', 'Processing', 'Shipped', 'Completed', 'Canceled') 
+        DEFAULT 'Pending',
+    order_note TEXT,
+    order_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_reward_orders_user
+        FOREIGN KEY (user_id)
+        REFERENCES user_info(user_id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_reward_orders_product
+        FOREIGN KEY (reward_product_id)
+        REFERENCES reward_products(id)
+        ON DELETE CASCADE
+);  
+
+
+
+      
+side bar code:
+    <li class="nav-item">
+      <a class="nav-link" data-bs-toggle="collapse" href="#coinsRewards" aria-expanded="false" aria-controls="reviews">
+        <span class="menu-title">Coins & Rewards</span>
+        <i class="mdi mdi-circle-multiple"></i>
+      </a>
+      <div class="collapse" id="coinsRewards">
+        <ul class="nav flex-column sub-menu">
+          <li class="nav-item">
+            <a class="nav-link" href="set-coin-balance.php">Set Coin Balance</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="coin-availability.php">Coin Availability</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="add-reward-product.php">Add Reward Product</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="all-reward-products.php">All Reward Products</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="coins-product-orders.php">Orders</a>
+          </li>
+        </ul>
+      </div>
+    </li>                                                                                          

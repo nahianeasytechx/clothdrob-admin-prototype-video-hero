@@ -431,18 +431,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                                 <div class="action-buttons">
                                     <?php if ($p['coin_id']): ?>
                                         <button class="btn-action btn-edit"
-                                            onclick="openEditModal(<?= $p['coin_id'] ?>, '<?= htmlspecialchars($p['product_title']) ?>', <?= $p['receiveable_coins'] ?>)">
+                                            onclick="openEditModal(
+                                                       <?= (int)$p['coin_id'] ?>,
+                                                       <?= htmlspecialchars(json_encode($p['product_title']), ENT_QUOTES, 'UTF-8') ?>,
+                                                       <?= (int)$p['receiveable_coins'] ?>
+                                                   )">
                                             Edit
                                         </button>
+
+
                                         <button class="btn-action btn-delete"
                                             onclick="deleteCoins(<?= $p['coin_id'] ?>)">
                                             Delete
                                         </button>
                                     <?php else: ?>
-                                        <button class="btn-action btn-assign"
-                                            onclick="openAddModal(<?= $p['product_id'] ?>, '<?= htmlspecialchars($p['product_title']) ?>')">
-                                            Assign Coins
-                                        </button>
+                                          <button class="btn-action btn-assign"
+                                              onclick="openAddModal(
+                                                  <?= (int)$p['product_id'] ?>,
+                                                  <?= htmlspecialchars(json_encode($p['product_title']), ENT_QUOTES, 'UTF-8') ?>
+                                              )">
+                                              Assign Coins
+                                           </button>
+                                          
+
                                     <?php endif; ?>
                                 </div>
                             </td>
@@ -510,7 +521,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
 
 
 
- <script>
+<script>
     function openAddModal(productId, productName) {
         document.getElementById('add_product_id').value = productId;
         document.getElementById('add_product_name').value = productName;

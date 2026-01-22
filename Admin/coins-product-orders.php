@@ -9,15 +9,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
         session_start();
     }
     include('database/dbConnection.php');
-    
-    if ($_POST['action'] === 'update_order_status') {
+
+    if ($_POST['action'] === 'update_order_details') {
         $order_id = intval($_POST['order_id']);
         $status = trim($_POST['status']);
         $order_note = isset($_POST['order_note']) ? trim($_POST['order_note']) : '';
+        $shipping_address = isset($_POST['shipping_address']) ? trim($_POST['shipping_address']) : '';
+        $city = isset($_POST['city']) ? trim($_POST['city']) : '';
 
-        // Update order status
-        $stmt = $conn->prepare("UPDATE reward_orders SET order_status = ?, order_note = ?, order_date = NOW() WHERE id = ?");
-        $stmt->bind_param('ssi', $status, $order_note, $order_id);
+        // Update order details
+        $stmt = $conn->prepare("UPDATE reward_orders SET order_status = ?, order_note = ?, shipping_address = ?, city = ?, order_date = NOW() WHERE id = ?");
+        $stmt->bind_param('ssssi', $status, $order_note, $shipping_address, $city, $order_id);
         $stmt->execute();
 
         if ($stmt->affected_rows > 0) {
@@ -43,10 +45,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 }
             }
 
-            $_SESSION['message'] = 'Order status updated successfully';
+            $_SESSION['message'] = 'Order details updated successfully';
             $_SESSION['message_type'] = 'success';
         } else {
-            $_SESSION['message'] = 'Failed to update order status: ' . $conn->error;
+            $_SESSION['message'] = 'Failed to update order details: ' . $conn->error;
             $_SESSION['message_type'] = 'error';
         }
 
@@ -76,8 +78,8 @@ $query = "SELECT
     ro.total_price_in_coins as total_coins,
     ro.order_status as status,
     ro.shipping_address,
+    ro.city AS city,  
     ro.order_date as created_at,
-    ro.order_date as updated_at,
     ro.order_note
 FROM reward_orders ro
 JOIN reward_products rp ON ro.reward_product_id = rp.id
@@ -119,9 +121,15 @@ while ($row = $result->fetch_assoc()) {
     $orders[] = $row;
     $total_orders++;
     switch ($row['status']) {
-        case 'Pending': $total_pending++; break;
-        case 'Completed': $total_completed++; break;
-        case 'Canceled': $total_cancelled++; break;
+        case 'Pending':
+            $total_pending++;
+            break;
+        case 'Completed':
+            $total_completed++;
+            break;
+        case 'Canceled':
+            $total_cancelled++;
+            break;
     }
 }
 ?>
@@ -180,10 +188,21 @@ while ($row = $result->fetch_assoc()) {
         color: #000;
     }
 
-    .stat-card.total .number { color: #2196F3; }
-    .stat-card.pending .number { color: #FF9800; }
-    .stat-card.completed .number { color: #4CAF50; }
-    .stat-card.cancelled .number { color: #F44336; }
+    .stat-card.total .number {
+        color: #2196F3;
+    }
+
+    .stat-card.pending .number {
+        color: #FF9800;
+    }
+
+    .stat-card.completed .number {
+        color: #4CAF50;
+    }
+
+    .stat-card.cancelled .number {
+        color: #F44336;
+    }
 
     .filters-bar {
         display: flex;
@@ -367,60 +386,33 @@ while ($row = $result->fetch_assoc()) {
         color: #D32F2F;
     }
 
-    .action-buttons {
-        display: flex;
-        gap: 0.5rem;
-        flex-wrap: wrap;
-    }
-
-    .btn-action {
-        padding: 0.5rem 0.75rem;
+    .btn-details {
+        background: #2196F3;
+        color: #fff;
+        padding: 0.5rem 1rem;
         border: none;
         font-size: 0.8rem;
         font-weight: 600;
         cursor: pointer;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
+        border-radius: 4px;
         display: inline-flex;
         align-items: center;
         gap: 0.25rem;
-        border-radius: 4px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
         transition: all 0.3s ease;
     }
 
-    .btn-view {
-        background: #E3F2FD;
-        color: #1976D2;
-    }
-
-    .btn-view:hover {
-        background: #BBDEFB;
-    }
-
-    .btn-process {
-        background: #FFF3E0;
-        color: #F57C00;
-    }
-
-    .btn-process:hover {
-        background: #FFE0B2;
+    .btn-details:hover {
+        background: #1976D2;
     }
 
     .btn-invoice {
-        background: #E8F5E9;
-        color: #2E7D32;
-    }
-
-    .btn-invoice:hover {
-        background: #C8E6C9;
-    }
-
-    .btn-note {
-        background: #F3E5F5;
-        color: #7B1FA2;
-        padding: 0.4rem 0.75rem;
+        background: #4CAF50;
+        color: #fff;
+        padding: 0.5rem 1rem;
         border: none;
-        font-size: 0.75rem;
+        font-size: 0.8rem;
         font-weight: 600;
         cursor: pointer;
         border-radius: 4px;
@@ -430,10 +422,12 @@ while ($row = $result->fetch_assoc()) {
         text-transform: uppercase;
         letter-spacing: 0.5px;
         transition: all 0.3s ease;
+        text-decoration: none;
     }
 
-    .btn-note:hover {
-        background: #E1BEE7;
+    .btn-invoice:hover {
+        background: #388E3C;
+        color: #fff;
     }
 
     /* Modal Styles */
@@ -445,7 +439,7 @@ while ($row = $result->fetch_assoc()) {
         top: 0;
         width: 100%;
         height: 100%;
-        background-color: rgba(0,0,0,0.5);
+        background-color: rgba(0, 0, 0, 0.5);
     }
 
     .modal-content {
@@ -498,46 +492,6 @@ while ($row = $result->fetch_assoc()) {
         padding: 2rem;
     }
 
-    .order-details-grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 1.5rem;
-        margin-bottom: 2rem;
-    }
-
-    .detail-section {
-        margin-bottom: 1.5rem;
-    }
-
-    .detail-section h3 {
-        font-size: 0.9rem;
-        font-weight: 600;
-        color: #000;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        margin-bottom: 0.75rem;
-        padding-bottom: 0.5rem;
-        border-bottom: 1px solid #e0e0e0;
-    }
-
-    .detail-row {
-        display: flex;
-        justify-content: space-between;
-        margin-bottom: 0.5rem;
-        font-size: 0.9rem;
-    }
-
-    .detail-label {
-        font-weight: 600;
-        color: #666;
-    }
-
-    .detail-value {
-        font-weight: 500;
-        color: #000;
-        text-align: right;
-    }
-
     .form-group {
         margin-bottom: 1.5rem;
     }
@@ -552,7 +506,8 @@ while ($row = $result->fetch_assoc()) {
         letter-spacing: 0.5px;
     }
 
-    .form-control, .form-select {
+    .form-control,
+    .form-select {
         width: 100%;
         padding: 0.75rem;
         border: 1px solid #ccc;
@@ -561,7 +516,8 @@ while ($row = $result->fetch_assoc()) {
         border-radius: 4px;
     }
 
-    .form-control:focus, .form-select:focus {
+    .form-control:focus,
+    .form-select:focus {
         outline: none;
         border-color: #000;
     }
@@ -634,15 +590,6 @@ while ($row = $result->fetch_assoc()) {
         margin-bottom: 1.5rem;
     }
 
-    .order-details-container {
-        display: none;
-        background: #f8f8f8;
-        padding: 1.5rem;
-        margin: 1rem 0;
-        border: 1px solid #e0e0e0;
-        border-radius: 8px;
-    }
-
     .quick-update-form {
         display: flex;
         gap: 0.5rem;
@@ -658,63 +605,112 @@ while ($row = $result->fetch_assoc()) {
     }
 
     .btn-update {
-    background: #000;
-    color: #fff;
-    padding: 0.4rem 0.75rem;
-    border: none;
-    font-size: 0.75rem;
-    font-weight: 600;
-    cursor: pointer;
-    border-radius: 4px;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    transition: all 0.3s ease;
-
+        background: #000;
+        color: #fff;
+        padding: 0.4rem 0.75rem;
+        border: none;
+        font-size: 0.75rem;
+        font-weight: 600;
+        cursor: pointer;
+        border-radius: 4px;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        transition: all 0.3s ease;
     }
 
     .btn-update:hover {
         background: #333;
     }
 
-    /* Note Modal Specific Styles */
-    .note-content {
+    .info-section {
         background: #f8f8f8;
         padding: 1.5rem;
         border-radius: 4px;
-        border-left: 4px solid #7B1FA2;
         margin-bottom: 1.5rem;
-        white-space: pre-wrap;
-        word-wrap: break-word;
-        max-height: 300px;
-        overflow-y: auto;
+        border-left: 4px solid #2196F3;
     }
 
-    .no-note {
-        color: #999;
-        font-style: italic;
-        text-align: center;
-        padding: 2rem;
-        background: #f8f8f8;
-        border-radius: 4px;
-        border: 1px dashed #ccc;
+    .info-section h3 {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #000;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 1rem;
+    }
+
+    .info-row {
+        display: flex;
+        margin-bottom: 0.75rem;
+    }
+
+    .info-label {
+        font-weight: 600;
+        color: #666;
+        min-width: 120px;
+        font-size: 0.85rem;
+    }
+
+    .info-value {
+        color: #000;
+        font-size: 0.85rem;
     }
 </style>
 
-<!-- Note Modal -->
-<div id="noteModal" class="modal">
+<!-- Details Modal -->
+<div id="detailsModal" class="modal">
     <div class="modal-content">
         <div class="modal-header">
-            <h2>Order Notes</h2>
-            <button class="close" onclick="closeNoteModal()">&times;</button>
+            <h2>Order Details</h2>
+            <button class="close" onclick="closeDetailsModal()">&times;</button>
         </div>
         <div class="modal-body">
-            <div id="noteDisplay" class="note-content"></div>
-            <form method="POST" id="noteForm">
+            <!-- Order Information Section -->
+            <div class="info-section">
+                <h3>Order Information</h3>
+                <div class="info-row">
+                    <span class="info-label">Order Number:</span>
+                    <span class="info-value" id="displayOrderNo"></span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Product:</span>
+                    <span class="info-value" id="displayProduct"></span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Quantity:</span>
+                    <span class="info-value" id="displayQuantity"></span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Total Coins:</span>
+                    <span class="info-value" id="displayTotalCoins"></span>
+                </div>
+            </div>
+
+            <!-- Customer Information Section -->
+            <div class="info-section">
+                <h3>Customer Information</h3>
+                <div class="info-row">
+                    <span class="info-label">Name:</span>
+                    <span class="info-value" id="displayCustomerName"></span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Email:</span>
+                    <span class="info-value" id="displayCustomerEmail"></span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Phone:</span>
+                    <span class="info-value" id="displayCustomerPhone"></span>
+                </div>
+            </div>
+
+            <!-- Editable Form -->
+            <form method="POST" id="detailsForm">
                 <input type="hidden" name="order_id" id="modalOrderId">
-                <input type="hidden" name="action" value="update_order_status">
+                <input type="hidden" name="action" value="update_order_details">
+                
                 <div class="form-group">
                     <label for="modalStatus">Order Status</label>
                     <select name="status" id="modalStatus" class="form-select">
@@ -725,12 +721,24 @@ while ($row = $result->fetch_assoc()) {
                         <option value="Canceled">Canceled</option>
                     </select>
                 </div>
+
                 <div class="form-group">
-                    <label for="modalOrderNote">Add/Update Note</label>
+                    <label for="modalShippingAddress">Shipping Address</label>
+                    <textarea name="shipping_address" id="modalShippingAddress" class="form-control" placeholder="Enter shipping address..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="modalCity">City</label>
+                    <input type="text" name="city" id="modalCity" class="form-control" placeholder="Enter city...">
+                </div>
+
+                <div class="form-group">
+                    <label for="modalOrderNote">Order Notes</label>
                     <textarea name="order_note" id="modalOrderNote" class="form-control" placeholder="Enter order notes..."></textarea>
                 </div>
+
                 <div class="modal-footer">
-                    <button type="button" class="btn-cancel" onclick="closeNoteModal()">Cancel</button>
+                    <button type="button" class="btn-cancel" onclick="closeDetailsModal()">Cancel</button>
                     <button type="submit" class="btn-submit">Save Changes</button>
                 </div>
             </form>
@@ -835,7 +843,7 @@ while ($row = $result->fetch_assoc()) {
                     </thead>
                     <tbody>
                         <?php foreach ($orders as $index => $order): ?>
-                            <tr id="order-row-<?php echo $order['order_id']; ?>">
+                            <tr>
                                 <td><?php echo $index + 1; ?></td>
                                 <td>
                                     <div class="order-info">
@@ -846,13 +854,13 @@ while ($row = $result->fetch_assoc()) {
                                 <td>
                                     <div class="product-info">
                                         <?php if ($order['product_image']): ?>
-                                            <img src="<?php echo htmlspecialchars($order['product_image']); ?>" 
-                                                 class="product-image" 
-                                                 alt="<?php echo htmlspecialchars($order['product_title']); ?>">
+                                            <img src="<?php echo htmlspecialchars($order['product_image']); ?>"
+                                                class="product-image"
+                                                alt="<?php echo htmlspecialchars($order['product_title']); ?>">
                                         <?php endif; ?>
                                         <div class="product-details">
                                             <strong><?php echo htmlspecialchars($order['product_title']); ?></strong>
-                                            <small>Price: 
+                                            <small>Price:
                                                 <span class="coin-price">
                                                     <i class="mdi mdi-coin coin-icon"></i>
                                                     <?php echo number_format($order['price_in_coins']); ?>
@@ -890,8 +898,8 @@ while ($row = $result->fetch_assoc()) {
                                     <div class="quick-update-form">
                                         <form method="POST" style="display: flex; gap: 0.5rem; align-items: center;">
                                             <input type="hidden" name="order_id" value="<?php echo $order['order_id']; ?>">
-                                            <input type="hidden" name="action" value="update_order_status">
-                                            
+                                            <input type="hidden" name="action" value="update_order_details">
+
                                             <select name="status" class="quick-update-select">
                                                 <option value="Pending" <?php echo $order['status'] == 'Pending' ? 'selected' : ''; ?>>Pending</option>
                                                 <option value="Processing" <?php echo $order['status'] == 'Processing' ? 'selected' : ''; ?>>Processing</option>
@@ -899,102 +907,34 @@ while ($row = $result->fetch_assoc()) {
                                                 <option value="Completed" <?php echo $order['status'] == 'Completed' ? 'selected' : ''; ?>>Completed</option>
                                                 <option value="Canceled" <?php echo $order['status'] == 'Canceled' ? 'selected' : ''; ?>>Canceled</option>
                                             </select>
-                                            
-                                            <button type="button" class="btn-note" onclick="openNoteModal(<?php echo $order['order_id']; ?>, '<?php echo addslashes($order['order_note']); ?>', '<?php echo $order['status']; ?>')">
-                                                <i class="mdi mdi-note-text"></i> Note
+
+                                            <button type="button" class="btn-details" onclick="openDetailsModal(
+                                                <?php echo $order['order_id']; ?>, 
+                                                '<?php echo addslashes($order['order_no']); ?>', 
+                                                '<?php echo addslashes($order['product_title']); ?>', 
+                                                <?php echo $order['quantity']; ?>, 
+                                                <?php echo $order['total_coins']; ?>, 
+                                                '<?php echo addslashes($order['user_name']); ?>', 
+                                                '<?php echo addslashes($order['user_email']); ?>', 
+                                                '<?php echo addslashes($order['user_phone']); ?>', 
+                                                '<?php echo $order['status']; ?>', 
+                                                '<?php echo addslashes($order['shipping_address']); ?>', 
+                                                '<?php echo addslashes($order['city']); ?>', 
+                                                '<?php echo addslashes($order['order_note']); ?>')">
+                                                <i class="mdi mdi-eye"></i> 
                                             </button>
-                                            
+
+                                            <a href="rewards-invoice.php?order_id=<?php echo $order['order_id']; ?>" 
+                                               class="btn-invoice" 
+                                               target="_blank"
+                                               title="Print Invoice">
+                                                <i class="mdi mdi-printer"></i> Invoice
+                                            </a>
+
                                             <button type="submit" class="btn-update">
                                                 <i class="mdi mdi-check"></i> Update
                                             </button>
                                         </form>
-                                    </div>
-                                </td>
-                            </tr>
-                            <!-- Order Details Row -->
-                            <tr id="order-details-<?php echo $order['order_id']; ?>" style="display: none;">
-                                <td colspan="9">
-                                    <div class="order-details-container">
-                                        <div class="order-details-grid">
-                                            <div class="detail-section">
-                                                <h3>Order Information</h3>
-                                                <div class="detail-row">
-                                                    <span class="detail-label">Order Number:</span>
-                                                    <span class="detail-value"><?php echo htmlspecialchars($order['order_no']); ?></span>
-                                                </div>
-                                                <div class="detail-row">
-                                                    <span class="detail-label">Order Date:</span>
-                                                    <span class="detail-value"><?php echo date('F j, Y g:i A', strtotime($order['created_at'])); ?></span>
-                                                </div>
-                                                <div class="detail-row">
-                                                    <span class="detail-label">Status:</span>
-                                                    <span class="detail-value">
-                                                        <span class="status-badge status-<?php echo strtolower($order['status']); ?>">
-                                                            <?php echo $order['status']; ?>
-                                                        </span>
-                                                    </span>
-                                                </div>
-                                            </div>
-
-                                            <div class="detail-section">
-                                                <h3>Customer Information</h3>
-                                                <div class="detail-row">
-                                                    <span class="detail-label">Name:</span>
-                                                    <span class="detail-value"><?php echo htmlspecialchars($order['user_name']); ?></span>
-                                                </div>
-                                                <div class="detail-row">
-                                                    <span class="detail-label">Email:</span>
-                                                    <span class="detail-value"><?php echo htmlspecialchars($order['user_email']); ?></span>
-                                                </div>
-                                                <div class="detail-row">
-                                                    <span class="detail-label">Phone:</span>
-                                                    <span class="detail-value"><?php echo htmlspecialchars($order['user_phone']); ?></span>
-                                                </div>
-                                            </div>
-
-                                            <div class="detail-section">
-                                                <h3>Product Information</h3>
-                                                <div class="detail-row">
-                                                    <span class="detail-label">Product:</span>
-                                                    <span class="detail-value"><?php echo htmlspecialchars($order['product_title']); ?></span>
-                                                </div>
-                                                <div class="detail-row">
-                                                    <span class="detail-label">Unit Price:</span>
-                                                    <span class="detail-value coin-price">
-                                                        <i class="mdi mdi-coin coin-icon"></i>
-                                                        <?php echo number_format($order['price_in_coins']); ?> coins
-                                                    </span>
-                                                </div>
-                                                <div class="detail-row">
-                                                    <span class="detail-label">Quantity:</span>
-                                                    <span class="detail-value"><?php echo $order['quantity']; ?></span>
-                                                </div>
-                                                <div class="detail-row">
-                                                    <span class="detail-label">Total:</span>
-                                                    <span class="detail-value coin-price">
-                                                        <i class="mdi mdi-coin coin-icon"></i>
-                                                        <?php echo number_format($order['total_coins']); ?> coins
-                                                    </span>
-                                                </div>
-                                            </div>
-
-                                            <div class="detail-section">
-                                                <h3>Shipping Information</h3>
-                                                <div class="detail-row">
-                                                    <span class="detail-label">Shipping Address:</span>
-                                                    <span class="detail-value"><?php echo htmlspecialchars($order['shipping_address'] ?: 'Not specified'); ?></span>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        
-                                        <?php if ($order['order_note']): ?>
-                                        <div class="detail-section">
-                                            <h3>Order Notes</h3>
-                                            <div style="background: #fff; padding: 1rem; border-radius: 4px; border-left: 4px solid #2196F3;">
-                                                <?php echo htmlspecialchars($order['order_note']); ?>
-                                            </div>
-                                        </div>
-                                        <?php endif; ?>
                                     </div>
                                 </td>
                             </tr>
@@ -1013,93 +953,61 @@ while ($row = $result->fetch_assoc()) {
 </div>
 
 <script>
-// Note Modal Functions
-function openNoteModal(orderId, note, status) {
-    const modal = document.getElementById('noteModal');
-    const noteDisplay = document.getElementById('noteDisplay');
-    const orderIdInput = document.getElementById('modalOrderId');
-    const statusSelect = document.getElementById('modalStatus');
-    const noteTextarea = document.getElementById('modalOrderNote');
-    
-    // Set current values
-    orderIdInput.value = orderId;
-    statusSelect.value = status;
-    noteTextarea.value = note;
-    
-    // Display current note
-    if (note && note.trim() !== '') {
-        noteDisplay.innerHTML = '<strong>Current Note:</strong><br>' + note.replace(/\n/g, '<br>');
-        noteDisplay.style.display = 'block';
-    } else {
-        noteDisplay.innerHTML = '<div class="no-note">No notes yet</div>';
+    // Details Modal Functions
+    function openDetailsModal(orderId, orderNo, product, quantity, totalCoins, customerName, customerEmail, customerPhone, status, shippingAddress, city, orderNote) {
+        const modal = document.getElementById('detailsModal');
+        
+        // Display Order Information
+        document.getElementById('displayOrderNo').textContent = orderNo;
+        document.getElementById('displayProduct').textContent = product;
+        document.getElementById('displayQuantity').textContent = quantity;
+        document.getElementById('displayTotalCoins').innerHTML = '<i class="mdi mdi-coin coin-icon"></i> ' + Number(totalCoins).toLocaleString() + ' coins';
+        
+        // Display Customer Information
+        document.getElementById('displayCustomerName').textContent = customerName;
+        document.getElementById('displayCustomerEmail').textContent = customerEmail;
+        document.getElementById('displayCustomerPhone').textContent = customerPhone;
+        
+        // Set form values
+        document.getElementById('modalOrderId').value = orderId;
+        document.getElementById('modalStatus').value = status;
+        document.getElementById('modalShippingAddress').value = shippingAddress;
+        document.getElementById('modalCity').value = city;
+        document.getElementById('modalOrderNote').value = orderNote;
+
+        // Show modal
+        modal.style.display = 'block';
+        document.body.style.overflow = 'hidden';
     }
-    
-    // Show modal
-    modal.style.display = 'block';
-    document.body.style.overflow = 'hidden';
-}
 
-function closeNoteModal() {
-    const modal = document.getElementById('noteModal');
-    modal.style.display = 'none';
-    document.body.style.overflow = 'auto';
-}
-
-// Close modal when clicking outside
-window.onclick = function(event) {
-    const modal = document.getElementById('noteModal');
-    if (event.target == modal) {
-        closeNoteModal();
+    function closeDetailsModal() {
+        const modal = document.getElementById('detailsModal');
+        modal.style.display = 'none';
+        document.body.style.overflow = 'auto';
     }
-}
 
-// Toggle order details visibility
-function toggleOrderDetails(orderId) {
-    const detailsRow = document.getElementById('order-details-' + orderId);
-    const isVisible = detailsRow.style.display === 'table-row';
-    
-    // Hide all other details
-    document.querySelectorAll('[id^="order-details-"]').forEach(row => {
-        row.style.display = 'none';
-    });
-    
-    // Toggle current details
-    detailsRow.style.display = isVisible ? 'none' : 'table-row';
-    
-    // Scroll to details
-    if (!isVisible) {
-        detailsRow.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    // Close modal when clicking outside
+    window.onclick = function(event) {
+        const modal = document.getElementById('detailsModal');
+        if (event.target == modal) {
+            closeDetailsModal();
+        }
     }
-}
 
-// Add click event to order rows to toggle details
-document.addEventListener('DOMContentLoaded', function() {
-    document.querySelectorAll('.orders-table tbody tr[id^="order-row-"]').forEach(row => {
-        row.addEventListener('click', function(e) {
-            // Don't trigger if clicking on form elements or note button
-            if (!e.target.closest('form') && !e.target.closest('button') && 
-                !e.target.closest('select') && !e.target.closest('.btn-note')) {
-                const orderId = this.id.replace('order-row-', '');
-                toggleOrderDetails(orderId);
-            }
-        });
-    });
-});
-
-// Show SweetAlert message if needed
-<?php if (isset($_SESSION['swal_message'])): ?>
-window.onload = function() {
-    Swal.fire({
-        icon: '<?php echo $_SESSION['swal_type'] ?? 'info'; ?>',
-        title: '<?php echo $_SESSION['swal_title'] ?? ''; ?>',
-        text: '<?php echo $_SESSION['swal_message']; ?>',
-        confirmButtonText: 'OK'
-    });
-    <?php 
-    unset($_SESSION['swal_message'], $_SESSION['swal_type'], $_SESSION['swal_title']);
-    ?>
-};
-<?php endif; ?>
+    // Show SweetAlert message if needed
+    <?php if (isset($_SESSION['swal_message'])): ?>
+        window.onload = function() {
+            Swal.fire({
+                icon: '<?php echo $_SESSION['swal_type'] ?? 'info'; ?>',
+                title: '<?php echo $_SESSION['swal_title'] ?? ''; ?>',
+                text: '<?php echo $_SESSION['swal_message']; ?>',
+                confirmButtonText: 'OK'
+            });
+            <?php
+            unset($_SESSION['swal_message'], $_SESSION['swal_type'], $_SESSION['swal_title']);
+            ?>
+        };
+    <?php endif; ?>
 </script>
 
 <?php require 'footer.php'; ?>

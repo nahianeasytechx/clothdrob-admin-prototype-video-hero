@@ -4,6 +4,7 @@
 //****************************************/
 
 
+
 // **************** Product Information ****************** //
 function get_product_info($product_id = '', $style = '') {
     global $conn;

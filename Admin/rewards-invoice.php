@@ -1,7 +1,9 @@
 <?php
 $current_page = basename($_SERVER['PHP_SELF']);
 $page_title = 'Reward Order Invoice';
-require 'header.php';
+// error_reporting(0);
+require '../database/dbConnection.php';
+require_once 'functions.php';
 
 $order_id = isset($_GET['order_id']) ? intval($_GET['order_id']) : 0;
 
@@ -9,9 +11,34 @@ if ($order_id <= 0) {
     die("Invalid order ID");
 }
 
+// Initialize variables with defaults
+$brand_name = "Your Brand Name";
+$brand_phone = "Your Phone Number";
+$brand_address = "";
+
+// Fetch Brand Info
+$sql = "SELECT name, phone, address FROM website_info LIMIT 1";
+$brand_result = $conn->query($sql);
+if ($brand_result && $brand_result->num_rows > 0) {
+    $row = $brand_result->fetch_assoc();
+    $brand_name = $row['name'];
+    $brand_phone = $row['phone'] ?? '';
+    $brand_address = $row['address'] ?? '';
+}
+
 // Fetch order details
 $query = "SELECT 
-    ro.*,
+    ro.id,
+    ro.order_no,
+    ro.user_id,
+    ro.reward_product_id,
+    ro.city,
+    ro.shipping_address,
+    ro.quantity,
+    ro.total_price_in_coins,
+    ro.order_status,
+    ro.order_note,
+    ro.order_date,
     rp.title as product_title,
     rp.description as product_description,
     rp.price_in_coins,
@@ -19,16 +46,18 @@ $query = "SELECT
     CONCAT(ui.user_fName, ' ', ui.user_lName) as user_name,
     ui.user_email,
     ui.user_phone,
-    uac.available_coins,
-    a.admin_username as processed_by
+    uac.available_coins
 FROM reward_orders ro
-JOIN reward_products rp ON ro.product_id = rp.id
+JOIN reward_products rp ON ro.reward_product_id = rp.id
 JOIN user_info ui ON ro.user_id = ui.user_id
 LEFT JOIN users_available_coin uac ON ro.user_id = uac.user_id
-LEFT JOIN admin_info a ON ro.processed_by = a.admin_id
 WHERE ro.id = ?";
 
 $stmt = $conn->prepare($query);
+if (!$stmt) {
+    die("Query preparation failed: " . $conn->error);
+}
+
 $stmt->bind_param('i', $order_id);
 $stmt->execute();
 $result = $stmt->get_result();
@@ -38,436 +67,443 @@ if ($result->num_rows === 0) {
 }
 
 $order = $result->fetch_assoc();
+
+// Prepare label data
+$label = [
+    'invoice_no' => $order['order_no'] ?? '',
+    'order_date' => $order['order_date'] ?? date('Y-m-d H:i:s'),
+    'customer_name' => $order['user_name'] ?? '',
+    'customer_phone' => $order['user_phone'] ?? '',
+    'customer_address' => ($order['shipping_address'] ?? '') . ', ' . ($order['city'] ?? ''),
+    'order_note' => $order['order_note'] ?? '',
+    'product_title' => $order['product_title'] ?? '',
+    'product_quantity' => $order['quantity'] ?? 0,
+    'price_in_coins' => $order['price_in_coins'] ?? 0,
+    'total_coins' => $order['total_price_in_coins'] ?? 0
+];
 ?>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?php echo $page_title; ?></title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
 
 <style>
     @media print {
+        @page {
+            margin: 0;
+            size: auto;
+        }
+        
         body * {
             visibility: hidden;
         }
-        .invoice-container, .invoice-container * {
+        .label, .label * {
             visibility: visible;
         }
-        .invoice-container {
+        .label {
             position: absolute;
             left: 0;
             top: 0;
             width: 100%;
+            margin: 0;
+            padding: 20px;
         }
-        .no-print {
+        .button-group {
             display: none !important;
         }
+        
+        body {
+            margin: 0 !important;
+            padding: 0 !important;
+        }
     }
     
-    .invoice-container {
-        max-width: 800px;
-        margin: 2rem auto;
-        padding: 2rem;
-        background: #fff;
-        border: 1px solid #e0e0e0;
-        box-shadow: 0 0 20px rgba(0,0,0,0.1);
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      font-family: 'Roboto', Arial, sans-serif;
+      background: #f5f5f5;
+      padding: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      justify-content: center;
     }
     
-    .invoice-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        margin-bottom: 2rem;
-        padding-bottom: 1rem;
-        border-bottom: 2px solid #000;
+    .label {
+      width: 4in;
+      height: 6in;
+      background: #fff;
+      border: 1px solid #ddd;
+      padding: 0;
+      font-size: 14px;
+      position: relative;
+      overflow: hidden;
+      page-break-inside: avoid;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      display: flex;
+      flex-direction: column;
     }
     
-    .company-info h1 {
-        font-size: 1.5rem;
-        font-weight: 600;
-        color: #000;
-        margin: 0 0 0.5rem 0;
+    .label-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 10px;
+      border-bottom: 1px solid #ddd;
+      gap: 10px;
     }
     
-    .company-info p {
-        margin: 0.25rem 0;
-        color: #666;
-        font-size: 0.9rem;
+    .brand-section {
+      flex: 1;
     }
     
-    .invoice-info h2 {
-        font-size: 1.25rem;
-        font-weight: 600;
-        color: #000;
-        margin: 0 0 1rem 0;
-        text-align: right;
+    .brand-name {
+      font-size: 18px;
+      font-weight: 700;
+      color: #000;
+      line-height: 1.2;
     }
     
-    .invoice-details {
-        margin-bottom: 2rem;
+    .brand-phone {
+      font-size: 11px;
+      color: #666;
+      margin-top: 3px;
     }
     
-    .details-grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 1.5rem;
-        margin-bottom: 2rem;
+    .barcode-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
     }
     
-    .detail-section {
-        background: #f8f8f8;
-        padding: 1.5rem;
-        border-radius: 8px;
+    .barcode-image {
+      width: 170px;
+      height: 50px;
     }
     
-    .detail-section h3 {
-        font-size: 0.9rem;
-        font-weight: 600;
-        color: #000;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        margin-bottom: 1rem;
-        padding-bottom: 0.5rem;
-        border-bottom: 1px solid #ddd;
+    .label-body {
+      flex: 1;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow: hidden;
+      font-size: 12px;
     }
     
-    .detail-row {
-        display: flex;
-        justify-content: space-between;
-        margin-bottom: 0.5rem;
-        font-size: 0.9rem;
+    .invoice-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
     }
     
-    .detail-label {
-        font-weight: 600;
-        color: #666;
+    .invoice-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: #666;
+      text-transform: uppercase;
     }
     
-    .detail-value {
-        font-weight: 500;
-        color: #000;
-        text-align: right;
+    .invoice-number {
+      font-size: 18px;
+      font-weight: 700;
+      color: #000;
+      letter-spacing: 1px;
     }
     
-    .product-table {
-        width: 100%;
-        border-collapse: collapse;
-        margin-bottom: 2rem;
+    .order-date {
+      font-size: 11px;
+      color: #000;
+      font-weight: 500;
     }
     
-    .product-table th {
-        background: #000;
-        color: #fff;
-        padding: 1rem;
-        text-align: left;
-        font-weight: 600;
-        font-size: 0.85rem;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
+    .customer-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 5px 0;
     }
     
-    .product-table td {
-        padding: 1rem;
-        border-bottom: 1px solid #e0e0e0;
-        vertical-align: top;
+    .customer-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: #000;
     }
     
-    .product-info {
-        display: flex;
-        align-items: center;
-        gap: 1rem;
+    .customer-phone {
+      font-size: 13px;
+      font-weight: 600;
+      color: #000;
+      text-align: right;
     }
     
-    .product-image {
-        width: 60px;
-        height: 60px;
-        object-fit: cover;
-        border: 1px solid #e0e0e0;
+    .address-row {
+      padding: 5px 0;
+      font-size: 12px;
+      line-height: 1.4;
+      color: #333;
     }
     
-    .product-details strong {
-        display: block;
-        font-weight: 600;
-        color: #000;
-        margin-bottom: 0.25rem;
+    .note-row {
+      padding: 6px;
+      background: #fff9e6;
+      border-left: 3px solid #ffc107;
+      font-size: 11px;
+      line-height: 1.4;
+      color: #333;
     }
     
-    .coin-price {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        font-size: 1rem;
-        font-weight: 700;
-        color: #000;
+    .products-section {
+      flex: 1;
+      overflow-y: auto;
+      font-size: 11px;
+      line-height: 1.4;
+      padding: 6px;
+      border: 1px solid #eee;
     }
     
-    .coin-icon {
-        color: #FFD700;
-        font-size: 1.2rem;
+    .products-title {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #000;
+      margin-bottom: 4px;
+      padding-bottom: 3px;
+      border-bottom: 1px solid #ddd;
     }
     
-    .total-section {
-        background: #f8f8f8;
-        padding: 1.5rem;
-        border-radius: 8px;
-        margin-top: 2rem;
+    .products-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10px;
+    }
+    
+    .products-table thead {
+      background: transparent;
+    }
+    
+    .products-table th {
+      padding: 3px 4px;
+      text-align: left;
+      font-weight: 700;
+      border-bottom: 1px solid #999;
+      font-size: 9px;
+    }
+    
+    .products-table td {
+      padding: 3px 4px;
+      border-bottom: 1px solid #ddd;
+      word-break: break-word;
+    }
+    
+    .products-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+    
+    .totals-section {
+      font-size: 11px;
+      padding: 6px;
+      border-top: 1px solid #ddd;
     }
     
     .total-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        font-size: 1rem;
-        margin-bottom: 0.75rem;
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 0;
+      font-weight: 600;
     }
     
-    .total-label {
-        font-weight: 600;
-        color: #000;
+    .coin-icon {
+      color: #FFD700;
     }
     
-    .total-value {
-        font-weight: 700;
-        color: #000;
-        font-size: 1.2rem;
+    .label-footer {
+      background: #f9f9f9;
+      padding: 6px 10px;
+      border-top: 1px solid #ddd;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      color: #666;
+      font-weight: 500;
     }
     
-    .grand-total {
-        font-size: 1.3rem;
-        padding-top: 1rem;
-        border-top: 2px solid #000;
+    .button-group {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      display: flex;
+      gap: 12px;
+      z-index: 1000;
     }
     
-    .footer-notes {
-        margin-top: 2rem;
-        padding-top: 1rem;
-        border-top: 1px solid #e0e0e0;
-        color: #666;
-        font-size: 0.85rem;
+    .btn {
+      background: #000;
+      color: #fff;
+      border: none;
+      padding: 12px 24px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 4px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      transition: all 0.3s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
     
-    .status-badge {
-        padding: 0.25rem 0.75rem;
-        font-size: 0.75rem;
-        font-weight: 600;
-        border-radius: 4px;
-        text-transform: uppercase;
-        display: inline-block;
+    .btn:hover {
+      background: #333;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0,0,0,0.3);
     }
     
-    .status-<?php echo $order['status']; ?> {
-        <?php 
-        switch($order['status']) {
-            case 'pending': echo 'background: #FFF3E0; color: #F57C00;'; break;
-            case 'processing': echo 'background: #E3F2FD; color: #1976D2;'; break;
-            case 'shipped': echo 'background: #E8F5E9; color: #388E3C;'; break;
-            case 'completed': echo 'background: #E8F5E9; color: #2E7D32;'; break;
-            case 'cancelled': echo 'background: #FFEBEE; color: #D32F2F;'; break;
-            default: echo 'background: #f8f8f8; color: #666;';
-        }
-        ?>
+    .btn-pdf {
+      background: #007bff;
     }
     
-    .print-actions {
-        text-align: center;
-        margin-bottom: 2rem;
-        padding-bottom: 1rem;
-        border-bottom: 1px solid #e0e0e0;
+    .btn-pdf:hover {
+      background: #0056b3;
     }
     
-    .btn-print {
-        padding: 0.75rem 2rem;
-        background: #000;
-        color: #fff;
-        border: none;
-        font-size: 0.9rem;
-        font-weight: 600;
-        cursor: pointer;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        border-radius: 4px;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-    }
-    
-    .btn-print:hover {
-        background: #333;
+    @media print {
+      body { background: none; padding: 0; gap: 0; }
+      .label { margin: 0; box-shadow: none; page-break-after: always; }
+      .button-group { display: none !important; }
+      @page { margin: 0; size: 4in 6in; }
     }
 </style>
 
 <div class="content-wrapper">
-    <div class="print-actions no-print">
-        <button class="btn-print" onclick="window.print()">
-            <i class="mdi mdi-printer"></i> Print Invoice
-        </button>
-        <button class="btn-print" onclick="window.history.back()" style="background: #666; margin-left: 1rem;">
-            <i class="mdi mdi-arrow-left"></i> Go Back
-        </button>
-    </div>
-
-    <div class="invoice-container">
-        <div class="invoice-header">
-            <div class="company-info">
-                <h1>Your Company Name</h1>
-                <p>123 Street Address, City, Country</p>
-                <p>Phone: +123 456 7890 | Email: info@company.com</p>
-                <p>Website: www.company.com</p>
-            </div>
-            <div class="invoice-info">
-                <h2>REWARD ORDER INVOICE</h2>
-                <div class="detail-row">
-                    <span class="detail-label">Invoice #:</span>
-                    <span class="detail-value"><?php echo htmlspecialchars($order['order_number']); ?></span>
-                </div>
-                <div class="detail-row">
-                    <span class="detail-label">Date:</span>
-                    <span class="detail-value"><?php echo date('F j, Y', strtotime($order['created_at'])); ?></span>
-                </div>
-            </div>
-        </div>
-
-        <div class="details-grid">
-            <div class="detail-section">
-                <h3>Customer Information</h3>
-                <div class="detail-row">
-                    <span class="detail-label">Name:</span>
-                    <span class="detail-value"><?php echo htmlspecialchars($order['user_name']); ?></span>
-                </div>
-                <div class="detail-row">
-                    <span class="detail-label">Email:</span>
-                    <span class="detail-value"><?php echo htmlspecialchars($order['user_email']); ?></span>
-                </div>
-                <div class="detail-row">
-                    <span class="detail-label">Phone:</span>
-                    <span class="detail-value"><?php echo htmlspecialchars($order['user_phone']); ?></span>
-                </div>
-                <div class="detail-row">
-                    <span class="detail-label">Available Coins:</span>
-                    <span class="detail-value">
-                        <i class="mdi mdi-coin"></i> 
-                        <?php echo number_format($order['available_coins'] ?: 0); ?>
-                    </span>
-                </div>
-            </div>
-
-            <div class="detail-section">
-                <h3>Order Information</h3>
-                <div class="detail-row">
-                    <span class="detail-label">Order Status:</span>
-                    <span class="detail-value">
-                        <span class="status-badge status-<?php echo $order['status']; ?>">
-                            <?php echo ucfirst($order['status']); ?>
-                        </span>
-                    </span>
-                </div>
-                <div class="detail-row">
-                    <span class="detail-label">Order Date:</span>
-                    <span class="detail-value"><?php echo date('F j, Y g:i A', strtotime($order['created_at'])); ?></span>
-                </div>
-                <div class="detail-row">
-                    <span class="detail-label">Last Updated:</span>
-                    <span class="detail-value"><?php echo date('F j, Y g:i A', strtotime($order['updated_at'])); ?></span>
-                </div>
-                <?php if ($order['processed_by']): ?>
-                <div class="detail-row">
-                    <span class="detail-label">Processed By:</span>
-                    <span class="detail-value"><?php echo htmlspecialchars($order['processed_by']); ?></span>
-                </div>
-                <?php endif; ?>
-            </div>
-        </div>
-
-        <div class="detail-section">
-            <h3>Shipping Information</h3>
-            <div class="detail-row">
-                <span class="detail-label">Shipping Address:</span>
-                <span class="detail-value"><?php echo htmlspecialchars($order['shipping_address'] ?: 'Not specified'); ?></span>
-            </div>
-            <div class="detail-row">
-                <span class="detail-label">Contact Phone:</span>
-                <span class="detail-value"><?php echo htmlspecialchars($order['phone'] ?: $order['user_phone']); ?></span>
-            </div>
-        </div>
-
-        <table class="product-table">
-            <thead>
-                <tr>
-                    <th>Product</th>
-                    <th>Price</th>
-                    <th>Quantity</th>
-                    <th>Total</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>
-                        <div class="product-info">
-                            <img src="<?php echo htmlspecialchars($order['product_image'] ?: 'uploads/placeholder.jpg'); ?>" 
-                                 class="product-image" 
-                                 alt="<?php echo htmlspecialchars($order['product_title']); ?>">
-                            <div class="product-details">
-                                <strong><?php echo htmlspecialchars($order['product_title']); ?></strong>
-                                <small><?php echo htmlspecialchars(substr($order['product_description'] ?: 'No description', 0, 100)); ?>...</small>
-                            </div>
-                        </div>
-                    </td>
-                    <td>
-                        <div class="coin-price">
-                            <i class="mdi mdi-coin coin-icon"></i>
-                            <?php echo number_format($order['price_in_coins']); ?>
-                        </div>
-                    </td>
-                    <td>
-                        <strong><?php echo $order['quantity']; ?></strong>
-                    </td>
-                    <td>
-                        <div class="coin-price">
-                            <i class="mdi mdi-coin coin-icon"></i>
-                            <?php echo number_format($order['total_coins']); ?>
-                        </div>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-
-        <div class="total-section">
-            <div class="total-row">
-                <span class="total-label">Subtotal:</span>
-                <span class="total-value coin-price">
-                    <i class="mdi mdi-coin coin-icon"></i>
-                    <?php echo number_format($order['total_coins']); ?> coins
-                </span>
-            </div>
-            <div class="total-row grand-total">
-                <span class="total-label">Total Amount:</span>
-                <span class="total-value coin-price">
-                    <i class="mdi mdi-coin coin-icon"></i>
-                    <?php echo number_format($order['total_coins']); ?> coins
-                </span>
-            </div>
-        </div>
-
-        <?php if ($order['admin_note']): ?>
-        <div class="detail-section">
-            <h3>Admin Notes</h3>
-            <p><?php echo htmlspecialchars($order['admin_note']); ?></p>
-        </div>
+  <div class="label">
+    <div class="label-top">
+      <div class="brand-section">
+        <div class="brand-name"><?php echo htmlspecialchars($brand_name); ?></div>
+        <?php if(!empty($brand_phone)): ?>
+          <div class="brand-phone">Help Line: <?php echo htmlspecialchars($brand_phone); ?></div>
         <?php endif; ?>
-
-        <div class="footer-notes">
-            <p><strong>Terms & Conditions:</strong></p>
-            <p>1. This is a reward order invoice. Coins have been deducted from customer's account.</p>
-            <p>2. Products will be shipped within 3-5 business days after order confirmation.</p>
-            <p>3. For any queries, contact support at support@company.com</p>
-            <p style="margin-top: 1rem; text-align: center;">
-                Thank you for your business!
-            </p>
-        </div>
+      </div>
+      <div class="barcode-section">
+        <svg id="barcode" class="barcode-image"></svg>
+      </div>
     </div>
+
+    <div class="label-body">
+      <div class="invoice-row">
+        <div>
+          <div class="invoice-label">Order No:</div>
+          <div class="invoice-number">#<?php echo htmlspecialchars($label['invoice_no']); ?></div>
+        </div>
+        <div>
+          <div class="invoice-label">Date:</div>
+          <div class="order-date"><?php echo date('Y-m-d', strtotime($label['order_date'])); ?></div>
+        </div>
+      </div>
+
+      <div class="customer-row">
+        <div>
+          <div class="invoice-label">Name:</div>
+          <div class="customer-name"><?php echo htmlspecialchars($label['customer_name']); ?></div>
+        </div>
+        <div>
+          <div class="invoice-label">Cell No:</div>
+          <div class="customer-phone"><?php echo htmlspecialchars($label['customer_phone']); ?></div>
+        </div>
+      </div>
+
+      <div class="invoice-label">Address:</div>
+      <div class="address-row">
+        <?php echo nl2br(htmlspecialchars($label['customer_address'])); ?>
+      </div>
+
+      <?php if(!empty($label['order_note'])): ?>
+        <div class="note-row">
+          <strong>Customer Note:</strong> <?php echo htmlspecialchars($label['order_note']); ?>
+        </div>
+      <?php endif; ?>
+
+      <div class="products-section">
+        <div class="products-title">Reward Item</div>
+        <table class="products-table">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Qty</th>
+              <th style="text-align: right;">Price</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><?php echo htmlspecialchars($label['product_title']); ?></td>
+              <td style=""><?php echo $label['product_quantity']; ?></td>
+              <td style="text-align: right;">0</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="totals-section">
+        <div class="total-row" style="padding-top: 3px; margin-top: 2px;">
+          <span>Total:</span>
+          <span>0</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="label-footer">
+      <span><?php echo date('d M Y', strtotime($label['order_date'])); ?></span>
+      <span>Order: <?php echo htmlspecialchars($label['invoice_no']); ?></span>
+    </div>
+  </div>
+
+  <div class="button-group">
+    <button class="btn btn-pdf" id="downloadPDF">
+      <i class="fas fa-file-pdf"></i> Download PDF
+    </button>
+    <button class="btn" onclick="window.print()">
+      <i class="fas fa-print"></i> Print
+    </button>
+  </div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+
 <script>
-// Auto print option (optional)
-window.onload = function() {
-    // Uncomment below line to auto-print when page loads
-    // window.print();
-};
+  // Generate barcode
+  JsBarcode("#barcode", "<?php echo htmlspecialchars($label['invoice_no']); ?>", {
+    format: "CODE128",
+    width: 2,
+    height: 50,
+    displayValue: false
+  });
+
+  // PDF Download
+  document.getElementById('downloadPDF').addEventListener('click', async () => {
+    const { jsPDF } = window.jspdf;
+    const label = document.querySelector('.label');
+    const pdf = new jsPDF({ orientation: 'portrait', unit: 'in', format: [4, 6] });
+
+    const canvas = await html2canvas(label, { scale: 2 });
+    const imgData = canvas.toDataURL('image/png');
+    pdf.addImage(imgData, 'PNG', 0, 0, 4, 6);
+
+    pdf.save('Reward_Order_<?php echo $label['invoice_no']; ?>.pdf');
+  });
 </script>
 
-<?php require 'footer.php'; ?>
+</body>
+</html>
